@@ -1,0 +1,21 @@
+-- container prelude: platform roles and schemas that Supabase provides and the dump assumes
+CREATE ROLE "anon" NOLOGIN NOBYPASSRLS;
+CREATE ROLE "authenticated" NOLOGIN NOBYPASSRLS;
+CREATE ROLE "authenticator" NOLOGIN NOBYPASSRLS;
+CREATE ROLE "dashboard_user" NOLOGIN NOBYPASSRLS;
+CREATE ROLE "kb_app" NOLOGIN NOBYPASSRLS;
+CREATE ROLE "kitchenbooks_local" NOLOGIN NOBYPASSRLS;
+CREATE ROLE "pgbouncer" NOLOGIN NOBYPASSRLS;
+CREATE ROLE "service_role" NOLOGIN BYPASSRLS;
+CREATE ROLE "supabase_admin" NOLOGIN BYPASSRLS;
+CREATE ROLE "supabase_auth_admin" NOLOGIN NOBYPASSRLS;
+CREATE ROLE "supabase_etl_admin" NOLOGIN BYPASSRLS;
+CREATE ROLE "supabase_privileged_role" NOLOGIN NOBYPASSRLS;
+CREATE ROLE "supabase_read_only_user" NOLOGIN BYPASSRLS;
+CREATE ROLE "supabase_realtime_admin" NOLOGIN NOBYPASSRLS;
+CREATE ROLE "supabase_replication_admin" NOLOGIN NOBYPASSRLS;
+CREATE ROLE "supabase_storage_admin" NOLOGIN NOBYPASSRLS;
+GRANT kb_app TO kitchenbooks_local;
+ALTER ROLE kb_app SET statement_timeout = '15s';
+DROP SCHEMA public;
+CREATE SCHEMA extensions;
