@@ -1,0 +1,30 @@
+-- 0070: removing a column I added yesterday, because the design it
+-- served is dead.
+--
+-- operated_by existed to answer "can this person pay from this
+-- account". That was the wrong question. Account access asks WHOSE
+-- MONEY IS THIS; the branch is actually decided by WHEN DID IT MOVE —
+-- and the two come apart exactly when somebody spends money that is not
+-- his, which is the normal case for a store manager and the whole
+-- reason he needs approval for transfers.
+--
+-- He holds no float and is not expected to. Under account-access he
+-- would own no account, so every payment he entered — including cash
+-- already handed over — would become a request. Asking permission for
+-- money that has left the building is not a control, it is a lost
+-- record.
+--
+-- THE RULE THAT STANDS: record what has happened, request what has not.
+-- The cash mode match is a PROXY for that and a good one, since cash is
+-- the only mode he can complete on the spot. It is not scaffolding
+-- awaiting a successor.
+--
+-- WHY DROP RATHER THAN LEAVE: a column with no reader is this project's
+-- own warning sign, and a column is a stronger invitation than a
+-- comment — somebody reading the schema sees operated_by and concludes
+-- accounts have operators, while the corrected reasoning lives in the
+-- app where they are not looking. Same conclusion as deleting
+-- MONEY_VIEWS_SKIP_REVERSALS rather than flipping it: dead scaffolding
+-- that reads like a live switch is worse than nothing.
+
+alter table money_accounts drop column operated_by;
