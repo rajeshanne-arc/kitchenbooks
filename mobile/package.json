@@ -1,0 +1,16 @@
+{
+  "name": "kitchenbooks-mobile",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Native shell for KitchenBooks. It loads the live site; there is no second copy of the app here.",
+  "scripts": {
+    "sync": "cap sync android",
+    "apk": "cap sync android && cd android && ./gradlew assembleDebug"
+  },
+  "dependencies": {
+    "@capacitor/android": "^9.2.1",
+    "@capacitor/app": "^9.0.3",
+    "@capacitor/cli": "^9.2.1",
+    "@capacitor/core": "^9.2.1"
+  }
+}
