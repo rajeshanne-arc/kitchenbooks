@@ -29,7 +29,7 @@ export default function TopNav({ user }: { user: NavUser | null }) {
 
   return (
     <header className="sticky top-0 z-40 border-b border-rule bg-cell/95 backdrop-blur">
-      <div className="mx-auto flex h-12 max-w-2xl items-center justify-between gap-2 px-4 sm:px-6">
+      <div className="mx-auto flex h-12 max-w-4xl items-center justify-between gap-2 px-4 sm:px-6">
         <Link
           href="/"
           className="shrink-0 font-display text-[15px] font-bold tracking-[-0.02em] text-emerald-800"
