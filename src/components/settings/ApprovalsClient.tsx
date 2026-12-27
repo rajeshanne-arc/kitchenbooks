@@ -389,7 +389,11 @@ function Request({
         </>
       )}
 
-      <div className="mt-3 grid gap-3 sm:grid-cols-2">
+      {/* A payment has no rows pointing at it to count: this pair compares the
+          references a discard or merge would move. On a payment it read "no
+          snapshot recorded" beside a snapshot that was there, so it is not
+          drawn; an unreadable snapshot is still said, in PaymentAsk. */}
+      <div className={row.kind === 'payment' ? 'hidden' : 'mt-3 grid gap-3 sm:grid-cols-2'}>
         <div className="rounded-xl border border-rule bg-white p-3">
           <div className="text-[11px] font-medium uppercase tracking-wide text-stone-500">When it was asked</div>
           <p className="mt-1 text-sm text-stone-700">
@@ -568,7 +572,7 @@ function PaymentAsk({ row, balances }: { row: ApprovalRow; balances: AccountBala
       {snap?.askedOutstanding !== undefined && (
         <p className="text-xs text-stone-500">
           When this was asked: {formatMoneyString(snap.askedOutstanding)} outstanding
-          {snap?.askedOpenBills !== undefined && <> across {snap.askedOpenBills} bills</>}
+          {snap?.askedOpenBills !== undefined && <> across {snap.askedOpenBills} {Number(snap.askedOpenBills) === 1 ? 'bill' : 'bills'}</>}
           {snap?.askedOldestDue !== undefined && snap.askedOldestDue !== null && (
             <>, oldest due {fmtDate(snap.askedOldestDue)}</>
           )}
@@ -592,7 +596,7 @@ function PaymentAsk({ row, balances }: { row: ApprovalRow; balances: AccountBala
                     {b.name}
                     <span className="ml-1.5 text-xs text-stone-400">{b.kind}</span>
                     {/* A TILL\u2019S BALANCE IS COUNTED, NOT COMPUTED, and the
-                        two are different claims \u2014 one you can check against
+                        two are different claims — one you can check against
                         a hand of notes, one derived from arithmetic. */}
                     {b.basis === 'counted' && b.counted_on !== null && (
                       <span className="ml-1.5 text-xs text-stone-400">counted {fmtDate(b.counted_on)}</span>
@@ -611,14 +615,14 @@ function PaymentAsk({ row, balances }: { row: ApprovalRow; balances: AccountBala
         {balances.length > 0 && covering.length === 0 && askPaise > 0 && (
           <p className="mt-2 rounded-lg border border-amber-300 bg-amber-50 px-2.5 py-2 text-xs text-amber-900">
             No single account holds {formatMoneyString(snap?.amount ?? '0')}. This needs a transfer between
-            accounts first, or paying in parts \u2014 worth knowing before approving rather than after.
+            accounts first, or paying in parts — worth knowing before approving rather than after.
           </p>
         )}
       </div>
 
       <p className="text-xs text-stone-500">
         Approving does not move money and does not touch an account. Whoever makes the transfer records the
-        payment and names the account at that moment \u2014 the only point at which anybody knows it.
+        payment and names the account at that moment — the only point at which anybody knows it.
       </p>
     </div>
   )
