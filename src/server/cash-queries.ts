@@ -16,6 +16,7 @@ const LADDER_SELECT = `
          l.off_book_cash::text as off_book_cash,
          l.extra_cash_in::text as extra_cash_in,
          l.cashier_vouchers::text as cashier_vouchers,
+         l.vendor_cash_paid::text as vendor_cash_paid,
          l.handed_over::text as handed_over,
          l.handed_to,
          l.expected_cash::text as expected_cash,
@@ -84,6 +85,7 @@ export async function getClosePrefill(
       other_income: string
       cashier_vouchers: string
       off_book_cash: string
+      vendor_cash_paid: string
     }[]
   >`
     select
@@ -106,7 +108,11 @@ export async function getClosePrefill(
           and paid_by = 'cashier'), '0') as cashier_vouchers,
       coalesce((select sum(amount)::text from off_book_orders
         where restaurant_id = ${restaurantId} and order_date = ${date}::date
-          and payment_mode = 'Cash'), '0') as off_book_cash`
+          and payment_mode = 'Cash'), '0') as off_book_cash,
+      coalesce((select sum(p.amount)::text from payments p
+          join money_accounts a on a.restaurant_id = p.restaurant_id and a.id = p.account_id
+        where p.restaurant_id = ${restaurantId} and p.paid_date = ${date}::date
+          and a.is_till), '0') as vendor_cash_paid`
 
   const base = {
     date,
@@ -114,6 +120,7 @@ export async function getClosePrefill(
     otherIncome: state.other_income,
     cashierVouchers: state.cashier_vouchers,
     offBookCash: state.off_book_cash,
+    vendorCashPaid: state.vendor_cash_paid,
     priorFilings: state.prior_filings,
     anyCloses: state.any_closes,
   }

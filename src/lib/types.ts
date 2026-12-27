@@ -1632,6 +1632,8 @@ export type ClosePrefill =
       cashierVouchers: string
       /** off-book orders paid in CASH — they sit in the drawer too */
       offBookCash: string
+      /** vendors paid in cash out of the till — the drawer is lighter by this */
+      vendorCashPaid: string
       priorFilings: number
       anyCloses: boolean
     }
@@ -1645,6 +1647,7 @@ export type DayCloseLadderRow = {
   off_book_cash: string
   extra_cash_in: string
   cashier_vouchers: string
+  vendor_cash_paid: string
   handed_over: string
   handed_to: string | null
   expected_cash: string
