@@ -150,10 +150,11 @@ export default function DayClose({
     const income = decimalStringToPaise(prefill.otherIncome)
     const offBook = decimalStringToPaise(prefill.offBookCash)
     const vouchers = decimalStringToPaise(prefill.cashierVouchers)
+    const vendorPaid = decimalStringToPaise(prefill.vendorCashPaid)
     const extra = money(extraIn)
     const handed = money(handedOver)
     if (Number.isNaN(extra) || Number.isNaN(handed)) return null
-    const expected = opening + pos + income + offBook + extra - vouchers - handed
+    const expected = opening + pos + income + offBook + extra - vouchers - vendorPaid - handed
     const countedP = counted.trim() === '' ? null : parseMoney(counted.trim())
     return { expected, difference: countedP === null ? null : countedP - expected }
   })()
@@ -237,6 +238,9 @@ export default function DayClose({
           )}
           <Rung label="Extra cash in" value={formatMoneyString(saved.extra_cash_in)} sign="+" />
           <Rung label="Cashier vouchers" value={formatMoneyString(saved.cashier_vouchers)} sign="−" />
+          {decimalStringToPaise(saved.vendor_cash_paid) !== 0 && (
+            <Rung label="Vendors paid from the till" value={formatMoneyString(saved.vendor_cash_paid)} sign="−" />
+          )}
           <Rung
             label={`Handed over${saved.handed_to !== null ? ` to ${saved.handed_to}` : ''}`}
             value={formatMoneyString(saved.handed_over)}
@@ -334,6 +338,9 @@ export default function DayClose({
               />
             </div>
             <Rung label="Cashier vouchers" value={formatMoneyString(prefill.cashierVouchers)} sign="−" />
+            {decimalStringToPaise(prefill.vendorCashPaid) !== 0 && (
+              <Rung label="Vendors paid from the till" value={formatMoneyString(prefill.vendorCashPaid)} sign="−" />
+            )}
             <div className="flex items-center justify-between gap-3 py-1.5">
               <span className="text-sm text-stone-600">
                 <span className="mr-1 inline-block w-3 text-stone-400">−</span>Handed over
