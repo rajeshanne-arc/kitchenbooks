@@ -25,7 +25,7 @@ export default async function Home() {
   } catch (e) {
     console.error('bootstrap failed', e)
     return (
-      <main className="mx-auto max-w-2xl px-4 py-16">
+      <main className="mx-auto w-full max-w-2xl px-4 py-16">
         <h1 className="text-xl font-semibold text-stone-900">KitchenBooks isn’t connected yet</h1>
         <p className="mt-2 text-sm text-stone-600">
           The database could not be reached, or the restaurant row is missing. Check{' '}
@@ -37,7 +37,7 @@ export default async function Home() {
 
   const groups = groupsFor(user.role)
   return (
-    <main className="mx-auto max-w-2xl px-4 pb-10 pt-6 sm:px-6">
+    <main className="mx-auto w-full max-w-2xl px-4 pb-10 pt-6 sm:px-6">
       <header>
         <h1 className={pageTitleCls}>Today at {restaurantName}</h1>
         <p className={pageSubCls}>{fmtDate(await businessToday())}</p>

@@ -12,6 +12,8 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // The native shell: generated Android project and its build output.
+    "mobile/**",
   ]),
 ]);
 

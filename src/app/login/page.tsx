@@ -1,5 +1,7 @@
 import LoginForm from '@/components/auth/LoginForm'
 import { sectionHeadCls } from '@/components/ui'
+import { getSessionUser } from '@/server/current-user'
+import { redirect } from 'next/navigation'
 
 export const dynamic = 'force-dynamic'
 
@@ -13,6 +15,9 @@ export const dynamic = 'force-dynamic'
 // a single-tenant artefact; this is what the screen looks like without it.
 export default async function LoginPage({ searchParams }: { searchParams: Promise<{ next?: string }> }) {
   const { next } = await searchParams
+  // Somebody already signed in has nothing to do here: showing the form under
+  // their own navigation reads as having been signed out when they were not.
+  if (await getSessionUser()) redirect('/')
   return (
     <main className="mx-auto flex min-h-[70vh] w-full max-w-sm flex-col justify-center px-4 pb-24">
       <h1 className="text-center font-display text-[28px] font-bold leading-none tracking-[-0.02em] text-stone-900">

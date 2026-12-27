@@ -310,7 +310,7 @@ export default async function KitchenDashboardPage({
         <section className={`${cardCls} ${waste.assessable ? '' : unassessedToneCls}`}>
           <div className="flex items-baseline justify-between gap-3">
             <h2 className={sectionHeadCls}>Waste by reason — this month</h2>
-            <Link href="/kitchen/loss" className="text-xs font-medium text-emerald-700 hover:underline">
+            <Link href="/kitchen/shift/loss" className="text-xs font-medium text-emerald-700 hover:underline">
               record →
             </Link>
           </div>

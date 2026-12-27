@@ -143,6 +143,15 @@
 }
 
 @layer base {
+  /* A sideways scroller must CONTAIN what sits inside it. The screen-reader
+     labels in table headers are absolutely positioned; with no positioned
+     ancestor they escape the scroller's clipping and stretch the whole page
+     to the width of the table, so a phone could drag the entire screen
+     sideways. Base layer, so a real position utility on the same element
+     still wins. */
+  .overflow-x-auto {
+    position: relative;
+  }
   html {
     /* the app is deliberately light-only; keep form controls light on dark-mode phones */
     color-scheme: light;

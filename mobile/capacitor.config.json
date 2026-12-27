@@ -1,0 +1,15 @@
+{
+  "appId": "com.kitchenbooks.app",
+  "appName": "KitchenBooks",
+  "webDir": "www",
+  "server": {
+    "url": "https://kitchenbooks.vercel.app",
+    "cleartext": false,
+    "allowNavigation": ["kitchenbooks.vercel.app"],
+    "errorPath": "offline.html"
+  },
+  "android": {
+    "backgroundColor": "#eff3f7",
+    "allowMixedContent": false
+  }
+}
