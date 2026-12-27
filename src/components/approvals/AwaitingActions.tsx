@@ -186,6 +186,18 @@ function Row({
   return (
     <li
       onClick={onToggle}
+      // The row is the control, so it has to be one for a keyboard too: it
+      // was a bare list item, reachable only with a mouse.
+      role="button"
+      tabIndex={0}
+      aria-expanded={isOpen}
+      onKeyDown={(e) => {
+        if (e.target !== e.currentTarget) return
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault()
+          onToggle()
+        }
+      }}
       className={`relative cursor-pointer rounded-xl border bg-white p-3 transition ${tone.border} ${
         isOpen
           ? 'bg-amber-50/70 shadow-sm'
@@ -388,8 +400,8 @@ function WhereItGoes({ vendor }: { vendor: VendorRouting | undefined }) {
         </div>
       ) : (
         <p className="mt-1.5 text-sm text-stone-700">
-          {vendor.name} has no account number on record, so no transfer can be made to them. Add it on the
-          vendor, or send this back.
+          {vendor.name} has no account number on record, so no transfer can be made to them. A cheque
+          or cash still works; for a transfer, add the account on the vendor or send this back.
         </p>
       )}
       {missing.length > 0 && vendor.account_no !== null && vendor.account_no !== '' && (
@@ -539,8 +551,14 @@ function WhatThisSettles({
               </>
             ) : (
               <>
-                Clears {clears} of {rows.length}
-                {rows.some((s) => s.fate === 'partial') && <>, part of one more</>}. The rest stay open.
+                {clears === 0 ? (
+                  <>Pays part of the oldest bill — no bill clears in full.</>
+                ) : (
+                  <>
+                    Clears {clears} of {rows.length}
+                    {rows.some((s) => s.fate === 'partial') && <>, part of one more</>}. The rest stay open.
+                  </>
+                )}
               </>
             )}
           </p>
