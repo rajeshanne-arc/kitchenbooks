@@ -241,7 +241,8 @@ export default function PrepareRun({
               <p className="mt-1.5 text-sm text-stone-700">
                 Days and earnings are the pay law applied to what the manager marked: present 1,
                 half 0.5, off 1 — off is paid — leave and absent 0, over the real days of the
-                period. Adjust the money with overtime and deductions; the days are what happened.
+                month each day falls in — so a part-month period pays that part of the month, never the whole
+                salary. Adjust the money with overtime and deductions; the days are what happened.
               </p>
 
               <div className="mt-3 space-y-2">
