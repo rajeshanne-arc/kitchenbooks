@@ -17,6 +17,8 @@ const LADDER_SELECT = `
          l.extra_cash_in::text as extra_cash_in,
          l.cashier_vouchers::text as cashier_vouchers,
          l.vendor_cash_paid::text as vendor_cash_paid,
+         l.wages_cash_paid::text as wages_cash_paid,
+         l.advances_cash_paid::text as advances_cash_paid,
          l.handed_over::text as handed_over,
          l.handed_to,
          l.expected_cash::text as expected_cash,
@@ -86,6 +88,8 @@ export async function getClosePrefill(
       cashier_vouchers: string
       off_book_cash: string
       vendor_cash_paid: string
+      wages_cash_paid: string
+      advances_cash_paid: string
     }[]
   >`
     select
@@ -112,7 +116,18 @@ export async function getClosePrefill(
       coalesce((select sum(p.amount)::text from payments p
           join money_accounts a on a.restaurant_id = p.restaurant_id and a.id = p.account_id
         where p.restaurant_id = ${restaurantId} and p.paid_date = ${date}::date
-          and a.is_till), '0') as vendor_cash_paid`
+          and a.is_till), '0') as vendor_cash_paid,
+      -- wages and advances out of the till, mirroring day_close_ladder: the
+      -- prefill must subtract what the view will, or the cashier is shown one
+      -- expected figure before saving and another after
+      coalesce((select sum(pl.net_payable)::text from payroll_lines pl
+          join money_accounts a on a.restaurant_id = pl.restaurant_id and a.id = pl.account_id
+        where pl.restaurant_id = ${restaurantId} and pl.paid_on = ${date}::date
+          and a.is_till), '0') as wages_cash_paid,
+      coalesce((select sum(sa.amount)::text from staff_advances sa
+          join money_accounts a on a.restaurant_id = sa.restaurant_id and a.id = sa.account_id
+        where sa.restaurant_id = ${restaurantId} and sa.adv_date = ${date}::date
+          and a.is_till), '0') as advances_cash_paid`
 
   const base = {
     date,
@@ -121,6 +136,8 @@ export async function getClosePrefill(
     cashierVouchers: state.cashier_vouchers,
     offBookCash: state.off_book_cash,
     vendorCashPaid: state.vendor_cash_paid,
+    wagesCashPaid: state.wages_cash_paid,
+    advancesCashPaid: state.advances_cash_paid,
     priorFilings: state.prior_filings,
     anyCloses: state.any_closes,
   }

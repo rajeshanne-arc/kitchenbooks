@@ -56,6 +56,7 @@ function SetOpening({ onDone }: { onDone: () => void }) {
       </p>
       <div className="mt-2 flex items-center gap-2">
         <input
+          aria-label="Opening cash"
           inputMode="decimal"
           placeholder="0.00"
           value={amount}
@@ -151,10 +152,11 @@ export default function DayClose({
     const offBook = decimalStringToPaise(prefill.offBookCash)
     const vouchers = decimalStringToPaise(prefill.cashierVouchers)
     const vendorPaid = decimalStringToPaise(prefill.vendorCashPaid)
+    const staffPaid = decimalStringToPaise(prefill.wagesCashPaid) + decimalStringToPaise(prefill.advancesCashPaid)
     const extra = money(extraIn)
     const handed = money(handedOver)
     if (Number.isNaN(extra) || Number.isNaN(handed)) return null
-    const expected = opening + pos + income + offBook + extra - vouchers - vendorPaid - handed
+    const expected = opening + pos + income + offBook + extra - vouchers - vendorPaid - staffPaid - handed
     const countedP = counted.trim() === '' ? null : parseMoney(counted.trim())
     return { expected, difference: countedP === null ? null : countedP - expected }
   })()
@@ -240,6 +242,12 @@ export default function DayClose({
           <Rung label="Cashier vouchers" value={formatMoneyString(saved.cashier_vouchers)} sign="−" />
           {decimalStringToPaise(saved.vendor_cash_paid) !== 0 && (
             <Rung label="Vendors paid from the till" value={formatMoneyString(saved.vendor_cash_paid)} sign="−" />
+          )}
+          {decimalStringToPaise(saved.wages_cash_paid) !== 0 && (
+            <Rung label="Wages paid from the till" value={formatMoneyString(saved.wages_cash_paid)} sign="−" />
+          )}
+          {decimalStringToPaise(saved.advances_cash_paid) !== 0 && (
+            <Rung label="Staff advances from the till" value={formatMoneyString(saved.advances_cash_paid)} sign="−" />
           )}
           <Rung
             label={`Handed over${saved.handed_to !== null ? ` to ${saved.handed_to}` : ''}`}
@@ -330,6 +338,7 @@ export default function DayClose({
                 <span className="mr-1 inline-block w-3 text-stone-400">+</span>Extra cash in
               </span>
               <input
+                aria-label="Extra cash in"
                 inputMode="decimal"
                 placeholder="0.00"
                 value={extraIn}
@@ -340,6 +349,12 @@ export default function DayClose({
             <Rung label="Cashier vouchers" value={formatMoneyString(prefill.cashierVouchers)} sign="−" />
             {decimalStringToPaise(prefill.vendorCashPaid) !== 0 && (
               <Rung label="Vendors paid from the till" value={formatMoneyString(prefill.vendorCashPaid)} sign="−" />
+            )}
+            {decimalStringToPaise(prefill.wagesCashPaid) !== 0 && (
+              <Rung label="Wages paid from the till" value={formatMoneyString(prefill.wagesCashPaid)} sign="−" />
+            )}
+            {decimalStringToPaise(prefill.advancesCashPaid) !== 0 && (
+              <Rung label="Staff advances from the till" value={formatMoneyString(prefill.advancesCashPaid)} sign="−" />
             )}
             <div className="flex items-center justify-between gap-3 py-1.5">
               <span className="text-sm text-stone-600">
@@ -359,6 +374,7 @@ export default function DayClose({
                   ))}
                 </datalist>
                 <input
+                  aria-label="Handed over"
                   inputMode="decimal"
                   placeholder="0.00"
                   value={handedOver}
@@ -373,6 +389,7 @@ export default function DayClose({
             <div className="flex items-center justify-between gap-3 py-1.5">
               <span className="text-sm font-semibold text-stone-900">Counted cash</span>
               <input
+                aria-label="Counted cash"
                 inputMode="decimal"
                 placeholder="0.00"
                 value={counted}

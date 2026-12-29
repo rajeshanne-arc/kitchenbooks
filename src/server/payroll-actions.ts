@@ -22,7 +22,8 @@ import { tsql, txn } from '@/lib/db'
 import { getRestaurant } from '@/server/queries'
 import { getSessionUser } from '@/server/current-user'
 import { nextDocNo } from '@/server/doc-numbers'
-import { assertAccount, AccountRefusal } from '@/server/accounts-queries'
+import { assertAccount, assertCashAccount, AccountRefusal } from '@/server/accounts-queries'
+import { isCashMode } from '@/lib/payment-mode'
 import {
   getOutstandingAdvances,
   getPayrollRun,
@@ -311,6 +312,11 @@ export async function markPayrollPaid(raw: MarkPaidInput): Promise<PayrollResult
     const restaurant = await getRestaurant()
     const rid = restaurant.id
     const accountId = await assertAccount(rid, input.accountId, 'the account the wages were paid from')
+    // CASH LEAVES A CASH ACCOUNT - the vendor-payment rule, for wages. "Cash"
+    // against a bank account moves a bank balance for money that never went
+    // through the bank; the day close subtracts wages only when the account
+    // named is the till, so this pairing would also leave the drawer short.
+    if (isCashMode(input.payMode)) await assertCashAccount(rid, accountId)
 
     await txn(async (tx) => {
       const [run] = await tx<{ id: string }[]>`
