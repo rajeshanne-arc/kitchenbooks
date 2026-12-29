@@ -499,6 +499,38 @@ async function run() {
     assert.deepEqual(missing, [], missing.join('; '))
   })
 
+  await check('expenses, contract bills and casual labour refuse a cash ACCOUNT, not only the cash MODE', async () => {
+    // day_close_ladder reads none of these three tables, so money leaving the
+    // drawer through them would leave it short at close with nothing to say
+    // why. The forms refused the mode "Cash" and never looked at the account:
+    // a "Bank transfer" out of the cash drawer passed. Two halves - the three
+    // call sites ask for it, and the refusal fires by value.
+    const { readFileSync } = await import('node:fs')
+    const src = readFileSync('src/server/expenses-actions.ts', 'utf8').replace(/\/\/.*$/gm, '')
+    const asking = src.split('assertAccount(').slice(1).map((c) => c.slice(0, 200))
+    assert.equal(asking.length, 3, 'expected exactly three assertAccount call sites in expenses-actions')
+    for (const c of asking) assert.ok(c.includes('nonDrawer: true'), `a call site does not ask for a non-drawer account: ${c.slice(0, 60)}`)
+
+    // By value against accounts that already exist - nothing is created, so
+    // this is safe on live books. With no cash account (or no bank account)
+    // the refusal cannot be exercised, and that is said rather than ticked.
+    const { assertAccount, AccountRefusal, listMoneyAccounts } = await import('../src/server/accounts-queries')
+    const accounts = await listMoneyAccounts(rid)
+    const cash = accounts.find((a) => a.kind === 'cash')?.id
+    const bank = accounts.find((a) => a.kind !== 'cash')?.id
+    if (cash === undefined || bank === undefined) {
+      console.log('      UNTESTED by value: needs one cash and one non-cash account on this restaurant')
+      return
+    }
+    assert.equal(await assertAccount(rid, bank, 'x', { nonDrawer: true }), bank, 'a non-cash account must pass')
+    assert.equal(await assertAccount(rid, cash, 'x'), cash, 'a cash account is still fine where the drawer is allowed')
+    await assert.rejects(
+      assertAccount(rid, cash, 'x', { nonDrawer: true }),
+      (e: unknown) => e instanceof AccountRefusal && /Cash Voucher/.test((e as Error).message),
+      'a cash account on a non-drawer form must be refused, naming the Cash Voucher',
+    )
+  })
+
   /* ── 2e. the financial year, by value ─────────────────────────────── */
   //
   // The FY label is half of every document number, so a wrong one puts a

@@ -192,7 +192,7 @@ export function ContractBillsClient({
           </label>
           {/* “paid via” is the method; this is the account it left from. Till
               cash is already withheld above — drawer-paid labour is a voucher. */}
-          <AccountPicker accounts={accounts} value={accountId} onChange={setAccountId} label="Paid from" />
+          <AccountPicker accounts={accounts.filter((a) => a.kind !== 'cash')} value={accountId} onChange={setAccountId} label="Paid from" />
           <label className="block sm:col-span-3">
             <span className={fieldLabelCls}>Note</span>
             <input value={f.note} onChange={(e) => set('note', e.target.value)} placeholder="optional" className={inputCls} maxLength={300} />
@@ -478,7 +478,7 @@ export function CasualLabourClient({
                 <div className="sm:col-span-2">
                   {/* the mode is how, this is from where */}
                   <AccountPicker
-                    accounts={accounts}
+                    accounts={accounts.filter((a) => a.kind !== 'cash')}
                     value={l.accountId}
                     onChange={(id) => patch(l.key, { accountId: id })}
                     label="Paid from"

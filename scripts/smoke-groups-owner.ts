@@ -40,7 +40,7 @@ async function main() {
 
   const restaurant = await getRestaurant()
   const rid = restaurant.id
-  ACCOUNT = await ensureSmokeAccount(rid)
+  ACCOUNT = await ensureSmokeAccount(rid, 'bank')
   console.log('restaurant:', restaurant.name)
 
   // ---- 1. LAW 1, pure: a role never sees what it cannot open
