@@ -8207,9 +8207,20 @@ async function run() {
     )
     assert.equal(mounts.length, 1, `SuggestionsQueue is mounted ${mounts.length} times: ${mounts.join(', ')}`)
     assert.ok(mounts[0].includes('owner/approvals'), `it is mounted at ${mounts[0]}, not on Approvals`)
-    const { DECIDERS, REQUESTERS } = await import('../src/server/approvals-queries')
+    const { DECIDERS, REQUESTERS, REOPEN_REQUESTERS } = await import('../src/server/approvals-queries')
     assert.deepEqual([...DECIDERS], ['owner'])
     assert.ok(REQUESTERS.includes('store') && !REQUESTERS.includes('cashier'))
+    // The accountant closes the month and was given requestReopen as their ONLY
+    // route when reopenPeriod became the owner's. One requester list for every
+    // kind left them off it, so that route refused them: nobody but the owner
+    // could ever get a month reopened. Held by value, and at the call site.
+    assert.ok(REOPEN_REQUESTERS.includes('accountant'), 'the accountant must be able to ASK for a month to be reopened')
+    assert.ok(!REOPEN_REQUESTERS.includes('store') && !REOPEN_REQUESTERS.includes('chef'), 'reopening a month is not the store’s or the chef’s to ask')
+    const { readFileSync: rf } = await import('node:fs')
+    assert.ok(
+      rf('src/server/approvals-actions.ts', 'utf8').includes('assertRequester(input.kind)'),
+      'requestApproval must pass the kind to assertRequester, or every kind shares one requester list again',
+    )
     console.log(`      ${raisers.length} file(s) raise · deciders ${DECIDERS.join(',')} · requesters ${REQUESTERS.join(',')}`)
   })
 
