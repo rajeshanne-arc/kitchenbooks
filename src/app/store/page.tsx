@@ -247,7 +247,9 @@ export default async function StoreHome({
             <Link href="/store/issue" className={`${cardCls} block border-amber-300 bg-amber-50/40`}>
               <h2 className={sectionHeadCls}>Open indents</h2>
               <p className={`mt-1 text-[26px] ${heroNumCls} text-amber-900`}>{openIndents.length}</p>
-              <p className="text-xs text-amber-900">kitchens waiting to be issued</p>
+              <p className="text-xs text-amber-900">
+                {openIndents.length === 1 ? 'kitchen request' : 'kitchen requests'} waiting to be issued
+              </p>
             </Link>
           )}
         </div>

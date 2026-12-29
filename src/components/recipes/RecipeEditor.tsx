@@ -309,6 +309,30 @@ export default function RecipeEditor({
               const yDirty = yDraft !== l.yield_pct
               const yNum = Number(yDraft)
               const yOk = Number.isFinite(yNum) && yNum > 0 && yNum <= 100
+              // ONE SAVE EACH, reached two ways: the tick, and Enter in the field.
+              // The tick alone was easy to miss - a chef typed 80, moved on, and
+              // the line stayed at 100 with the dish costed as if nothing is
+              // trimmed. Enter now saves, and an unsaved figure says so.
+              const saveYield = async () => {
+                if (!yDirty || !yOk || busy) return
+                const ok = await run(() => updateLineYield(l.id, yDraft.trim()))
+                if (ok)
+                  setYieldDrafts((d) => {
+                    const rest = { ...d }
+                    delete rest[l.id]
+                    return rest
+                  })
+              }
+              const saveQty = async () => {
+                if (!dirty || !draftOk || busy) return
+                const ok = await run(() => updateLineQty(l.id, draft.trim()))
+                if (ok)
+                  setQtyDrafts((d) => {
+                    const rest = { ...d }
+                    delete rest[l.id]
+                    return rest
+                  })
+              }
               return (
                 <li key={l.id} className="flex flex-wrap items-center gap-x-2 gap-y-1.5 py-2.5">
                   <div className="min-w-0 flex-1">
@@ -340,6 +364,9 @@ export default function RecipeEditor({
                     inputMode="decimal"
                     value={draft}
                     onChange={(e) => setQtyDrafts((d) => ({ ...d, [l.id]: cleanNum(e.target.value) }))}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter') void saveQty()
+                    }}
                     className={`${numCls} w-20 text-right font-mono tabular-nums`}
                     aria-label={`Quantity of ${l.component_name}`}
                   />
@@ -362,6 +389,9 @@ export default function RecipeEditor({
                         inputMode="decimal"
                         value={yDraft}
                         onChange={(e) => setYieldDrafts((d) => ({ ...d, [l.id]: cleanNum(e.target.value) }))}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter') void saveYield()
+                        }}
                         className={`${numCls} w-16 text-right font-mono tabular-nums ${
                           Number(yDraft) < 100 ? 'text-red-400' : 'text-stone-400'
                         }`}
@@ -372,15 +402,9 @@ export default function RecipeEditor({
                         <button
                           type="button"
                           disabled={!yOk || busy}
-                          onClick={async () => {
-                            const ok = await run(() => updateLineYield(l.id, yDraft.trim()))
-                            if (ok)
-                              setYieldDrafts((d) => {
-                                const rest = { ...d }
-                                delete rest[l.id]
-                                return rest
-                              })
-                          }}
+                          onClick={() => void saveYield()}
+                          aria-label={`Save the yield of ${l.component_name}`}
+                          title="Not saved yet — press to save"
                           className="rounded-lg bg-emerald-700 px-2 py-1 text-xs font-semibold text-white hover:bg-emerald-800 disabled:bg-stone-300"
                         >
                           ✓
@@ -392,15 +416,9 @@ export default function RecipeEditor({
                     <button
                       type="button"
                       disabled={!draftOk || busy}
-                      onClick={async () => {
-                        const ok = await run(() => updateLineQty(l.id, draft.trim()))
-                        if (ok)
-                          setQtyDrafts((d) => {
-                            const rest = { ...d }
-                            delete rest[l.id]
-                            return rest
-                          })
-                      }}
+                      onClick={() => void saveQty()}
+                      aria-label={`Save the quantity of ${l.component_name}`}
+                      title="Not saved yet — press to save"
                       className="rounded-lg bg-emerald-700 px-2.5 py-1 text-xs font-semibold text-white hover:bg-emerald-800 disabled:bg-stone-300"
                     >
                       ✓
