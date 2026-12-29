@@ -102,7 +102,7 @@ export type RequestInput = z.infer<typeof RequestSchema>
 export async function requestApproval(raw: RequestInput): Promise<ApprovalResult> {
   try {
     const input = RequestSchema.parse(raw)
-    const by = await assertRequester()
+    const by = await assertRequester(input.kind)
     const restaurant = await getRestaurant()
     const rid = restaurant.id
     const toId = input.toId === undefined || input.toId === '' ? null : input.toId

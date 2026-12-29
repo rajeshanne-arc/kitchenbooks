@@ -162,8 +162,16 @@ async function actor(allowed: Role[], what: string): Promise<string> {
  */
 export const PAYERS = ['owner', 'accountant', 'store'] as const
 
-export const assertRequester = () =>
-  actor(REQUESTERS, 'Raising this is the store’s job — ask them or a manager')
+/** WHO ASKS DEPENDS ON WHAT IS ASKED. Closing a duplicate code is the store's,
+ *  the chef's or a manager's to raise; reopening a closed month is the
+ *  ACCOUNTANT'S - they closed it, and `reopenPeriod` was taken away from them
+ *  precisely so that they would ask instead. One list for every kind left the
+ *  accountant off it, so the only route they had been given refused them. */
+export const REOPEN_REQUESTERS: Role[] = ['accountant', 'manager', 'owner']
+export const assertRequester = (kind?: string) =>
+  kind === 'reopen_period'
+    ? actor(REOPEN_REQUESTERS, 'Asking to reopen a month is the accountant’s job — ask them or a manager')
+    : actor(REQUESTERS, 'Raising this is the store’s job — ask them or a manager')
 export const assertApprover = () =>
   actor(DECIDERS, 'Only an owner can approve this — it changes what the books already say')
 
