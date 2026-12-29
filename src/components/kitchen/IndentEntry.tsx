@@ -38,7 +38,12 @@ export default function IndentEntry({
   const refillCtl = useRef<AbortController | null>(null)
   useEffect(() => () => refillCtl.current?.abort(), [])
   const [sectionId, setSectionId] = useState('')
-  const [session, setSession] = useState(sessions[0] ?? '')
+  // STARTS EMPTY. It used to preselect the first session, so every evening
+  // request quietly claimed to be a Morning one - and the store matches an
+  // indent to the issue form by department AND session, so a wrong session is
+  // a request the store cannot find. The issue form has always started empty
+  // for the same reason: a question that answers itself is not a question.
+  const [session, setSession] = useState('')
   const [note, setNote] = useState('')
   const [lines, setLines] = useState<Line[]>([newLine(1)])
   const [nextKey, setNextKey] = useState(2)

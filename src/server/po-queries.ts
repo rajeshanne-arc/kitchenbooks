@@ -120,8 +120,12 @@ export async function getPoReadiness(restaurantId: string): Promise<{
   })
 }
 
-/** Every order, newest first. `open` narrows to the two states that are still
- *  somebody's job — a draft nobody sent and an order nobody has delivered. */
+/** Every order, newest first. `open` narrows to the states that are still
+ *  somebody's job — a draft nobody sent, an order nobody has delivered, and an
+ *  order that has had a delivery but that nobody has CLOSED. The last one was
+ *  missing: the first bill flips sent to received, so an order delivered 10 of
+ *  12 left the Open list with its shortfall, and only a person closes an order
+ *  because only a person knows nothing more is coming. */
 export async function listPurchaseOrders(
   restaurantId: string,
   open = false,
@@ -138,7 +142,7 @@ export async function listPurchaseOrders(
     from purchase_orders p
     join vendors v on v.restaurant_id = p.restaurant_id and v.id = p.vendor_id
     where p.restaurant_id = ${restaurantId}
-      and (${open} = false or p.status in ('draft', 'sent'))
+      and (${open} = false or p.status in ('draft', 'sent', 'received'))
     order by p.po_date desc, p.created_at desc`
 }
 

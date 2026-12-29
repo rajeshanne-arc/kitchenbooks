@@ -108,7 +108,7 @@ export default async function OrdersPage({
         param="view"
         value={view}
         options={[
-          { value: 'open' as const, label: 'Open', hint: 'Drafts nobody has sent and orders nobody has delivered.' },
+          { value: 'open' as const, label: 'Open', hint: 'Drafts nobody has sent, orders nobody has delivered, and part-delivered orders nobody has closed.' },
           { value: 'all' as const, label: 'All', hint: 'Every order raised, including cancelled ones.' },
         ]}
         defaultValue={VIEW_KEYS.orders[0]}

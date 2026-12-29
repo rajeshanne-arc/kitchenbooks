@@ -53,7 +53,7 @@ export default async function CountsPage() {
           meter={{ filled: counts.length - waiting.length, total: counts.length, unit: 'counts accepted' }}
         >
           {waiting.length === 1 ? 'One count has' : `${waiting.length} counts have`} been taken and nobody has decided
-          what {waiting.length === 1 ? 'it' : 'they'} mean. A count records the variance and changes nothing — until
+          what {waiting.length === 1 ? 'it means' : 'they mean'}. A count records the variance and changes nothing — until
           somebody accepts it, the book still carries the old figure and the same difference will reappear at the next
           count with nobody knowing why. Open one below to accept it.
         </Honesty>
