@@ -8,6 +8,7 @@
 //
 // Retire, never delete: a retired partner keeps every settlement it ever had.
 
+import { PARTNER_KINDS } from '@/lib/partners'
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import type { Partner } from '@/lib/types'
@@ -120,13 +121,24 @@ export default function PartnersClient({ partners }: { partners: Partner[] }) {
           </label>
           <label className="block">
             <span className={fieldLabelCls}>Kind</span>
-            <input
+            {/* A PICKER, because the database accepts exactly these two. It was
+                a free-text box with "Delivery" as a hint, so anything else typed
+                - "aggregator", "delivery" in lower case - was refused at save. */}
+            <select
               value={form.kind}
               onChange={(e) => setForm((f) => ({ ...f, kind: e.target.value }))}
-              placeholder="Delivery"
               className={inputCls}
-              maxLength={40}
-            />
+            >
+              <option value="">—</option>
+              {PARTNER_KINDS.map((k) => (
+                <option key={k} value={k}>
+                  {k === 'Delivery' ? 'Delivery — sells and delivers for you' : 'Booking — sends you tables'}
+                </option>
+              ))}
+              {form.kind !== '' && !(PARTNER_KINDS as readonly string[]).includes(form.kind) && (
+                <option value={form.kind}>{form.kind}</option>
+              )}
+            </select>
           </label>
           <label className="block">
             <span className={fieldLabelCls}>Agreed commission (%)</span>
