@@ -4,16 +4,18 @@
 // whichever accounts happen to exist in the database on the day it runs.
 //
 // The id is printed for the cleanup pass, like every other row a smoke makes.
-export async function ensureSmokeAccount(restaurantId: string): Promise<string> {
+// `kind` matters since expenses, contract bills and casual labour refuse a
+// cash account: a smoke that pays one of those needs a bank account to name.
+export async function ensureSmokeAccount(restaurantId: string, kind: 'cash' | 'bank' = 'cash'): Promise<string> {
   const { sql } = await import('../src/lib/db')
-  const name = 'Zz Smoke Drawer'
+  const name = kind === 'cash' ? 'Zz Smoke Drawer' : 'Zz Smoke Bank'
   const [existing] = (await sql`
     select id from money_accounts
     where restaurant_id = ${restaurantId} and name = ${name}`) as unknown as { id: string }[]
   if (existing) return existing.id
   const [row] = (await sql`
     insert into money_accounts (restaurant_id, name, kind, sort_order, status)
-    values (${restaurantId}, ${name}, 'cash', 999, 'active')
+    values (${restaurantId}, ${name}, ${kind}, 999, 'active')
     returning id`) as unknown as { id: string }[]
   console.log('created money_account (cleanup):', row.id, name)
   return row.id

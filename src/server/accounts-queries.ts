@@ -123,13 +123,26 @@ export async function assertAccount(
   restaurantId: string,
   accountId: string,
   label = 'the account this money moved through',
+  /** `nonDrawer`: this form's money never comes out of the till. An expense,
+   *  a contract bill and casual labour are read by NO day-close view, so a
+   *  cash account named here would leave the drawer short at close with
+   *  nothing to explain it. Their forms already refuse the MODE "Cash"; this
+   *  refuses the ACCOUNT, which the mode check could not see - a "Bank
+   *  transfer" out of the cash drawer passed it. */
+  opts: { nonDrawer?: boolean } = {},
 ): Promise<string> {
   if (!UUID.test(accountId)) {
     throw new AccountRefusal(`Name ${label} — it is not assumed, and the books cannot place the money without it`)
   }
   const accounts = await listMoneyAccounts(restaurantId)
-  if (!accounts.some((a) => a.id === accountId)) {
+  const picked = accounts.find((a) => a.id === accountId)
+  if (picked === undefined) {
     throw new AccountRefusal('That account is not on the active list')
+  }
+  if (opts.nonDrawer === true && picked.kind === 'cash') {
+    throw new AccountRefusal(
+      `${picked.name} is a cash account. Money paid out of the drawer is a Cash Voucher — record it on the Cash page, where the day’s close can see it. Here, pick the bank, wallet or owner account it was paid from.`,
+    )
   }
   return accountId
 }

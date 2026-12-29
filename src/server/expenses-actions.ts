@@ -120,7 +120,7 @@ export async function saveExpenses(raw: SaveExpensesInput): Promise<SaveExpenses
     const accountIds: string[] = []
     for (const l of input.lines) {
       const who = l.payee.trim() === '' ? `“${l.category}”` : l.payee.trim()
-      accountIds.push(await assertAccount(rid, l.accountId, `the account ${who} was paid from`))
+      accountIds.push(await assertAccount(rid, l.accountId, `the account ${who} was paid from`, { nonDrawer: true }))
     }
 
     const saved = await txn(async (tx) => {
@@ -251,7 +251,7 @@ export async function saveContractBill(raw: SaveContractBillInput): Promise<Save
       await noteListSuggestion(rid, 'payment_mode', input.paidVia, by)
     }
 
-    const accountId = await assertAccount(rid, input.accountId, 'the account this bill was paid from')
+    const accountId = await assertAccount(rid, input.accountId, 'the account this bill was paid from', { nonDrawer: true })
 
     // The number is allocated on the transaction, so a failed insert takes
     // it back with it and the CON series stays gapless.
@@ -363,7 +363,7 @@ export async function saveCasualLabours(raw: SaveCasualLaboursInput): Promise<Sa
 
     const accountIds: string[] = []
     for (const l of input.lines) {
-      accountIds.push(await assertAccount(rid, l.accountId, 'the account these wages were paid from'))
+      accountIds.push(await assertAccount(rid, l.accountId, 'the account these wages were paid from', { nonDrawer: true }))
     }
 
     const saved = await txn(async (tx) => {

@@ -340,7 +340,7 @@ export default function ExpensesClient({
                     different accounts. Never the drawer — that is a Cash
                     Voucher, refused server-side. */}
                 <AccountPicker
-                  accounts={accounts}
+                  accounts={accounts.filter((a) => a.kind !== 'cash')}
                   value={l.accountId}
                   onChange={(id) => patch(l.key, { accountId: id })}
                   label="Paid from"
