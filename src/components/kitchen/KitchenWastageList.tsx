@@ -3,6 +3,7 @@
 // Recent kitchen wastage with void-by-reversal — the negative twin copies
 // value and qty exactly; history is never edited.
 
+import ConfirmTap from '@/components/ConfirmTap'
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import type { KitchenWastageRow } from '@/lib/types'
@@ -86,14 +87,12 @@ export default function KitchenWastageList({ rows }: { rows: KitchenWastageRow[]
                   {formatMoneyString(w.value)}
                 </span>
                 {!w.is_reversal && !w.is_voided && (
-                  <button
-                    type="button"
-                    onClick={() => void onVoid(w.id)}
+                  <ConfirmTap
+                    onConfirm={() => onVoid(w.id)}
                     disabled={busy !== null}
+                    busy={busy === w.id}
                     className="rounded-lg border border-stone-300 px-2 py-1 text-xs font-medium text-stone-600 hover:border-red-400 hover:text-red-700 disabled:opacity-50"
-                  >
-                    {busy === w.id ? '…' : 'Void'}
-                  </button>
+                  />
                 )}
               </span>
             </li>

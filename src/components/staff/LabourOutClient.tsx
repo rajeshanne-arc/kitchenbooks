@@ -15,6 +15,7 @@
 // casual_labour line UNIONs in. Asking for both a voucher and a row here
 // would be double entry with nothing checking the halves.
 
+import ConfirmTap from '@/components/ConfirmTap'
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import type {
@@ -254,9 +255,8 @@ export function ContractBillsClient({
                     <td className={`${tdNumCls} font-semibold`}>{formatMoneyString(r.amount)}</td>
                     <td className={`${tdCls} text-right`}>
                       {!r.is_reversal && !r.is_voided && (
-                        <button
-                          type="button"
-                          onClick={async () => {
+                        <ConfirmTap
+                          onConfirm={async () => {
                             const res = await voidContractBill(r.id)
                             if (res.ok) {
                               toast('Bill voided')
@@ -264,9 +264,7 @@ export function ContractBillsClient({
                             } else toast(res.error, 'error')
                           }}
                           className="rounded-lg border border-rule px-2 py-1 text-xs font-medium text-stone-500 hover:border-red-300 hover:text-red-700"
-                        >
-                          Void
-                        </button>
+                        />
                       )}
                     </td>
                   </tr>
@@ -579,9 +577,8 @@ export function CasualLabourClient({
                     <td className={`${tdNumCls} font-semibold`}>{formatMoneyString(r.amount)}</td>
                     <td className={`${tdCls} text-right`}>
                       {!r.is_reversal && !r.is_voided && (
-                        <button
-                          type="button"
-                          onClick={async () => {
+                        <ConfirmTap
+                          onConfirm={async () => {
                             const res = await voidCasualLabour(r.id)
                             if (res.ok) {
                               toast('Entry voided')
@@ -589,9 +586,7 @@ export function CasualLabourClient({
                             } else toast(res.error, 'error')
                           }}
                           className="rounded-lg border border-rule px-2 py-1 text-xs font-medium text-stone-500 hover:border-red-300 hover:text-red-700"
-                        >
-                          Void
-                        </button>
+                        />
                       )}
                     </td>
                   </tr>
