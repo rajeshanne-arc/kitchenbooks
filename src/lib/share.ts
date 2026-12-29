@@ -16,6 +16,7 @@ export function buildCloseText(restaurantName: string, l: DayCloseLadderRow): st
     ...(decimalStringToPaise(l.off_book_cash) !== 0 ? [`+ Off-book cash: ${m(l.off_book_cash)}`] : []),
     `+ Extra in: ${m(l.extra_cash_in)}`,
     `− Vouchers: ${m(l.cashier_vouchers)}`,
+    ...(decimalStringToPaise(l.dues_cash_received) !== 0 ? [`+ Credit repaid in cash: ${m(l.dues_cash_received)}`] : []),
     ...(decimalStringToPaise(l.vendor_cash_paid) !== 0 ? [`− Vendors paid from the till: ${m(l.vendor_cash_paid)}`] : []),
     ...(decimalStringToPaise(l.wages_cash_paid) !== 0 ? [`− Wages paid from the till: ${m(l.wages_cash_paid)}`] : []),
     ...(decimalStringToPaise(l.advances_cash_paid) !== 0 ? [`− Staff advances from the till: ${m(l.advances_cash_paid)}`] : []),

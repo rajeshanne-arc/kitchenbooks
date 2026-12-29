@@ -5,6 +5,8 @@
 // add-new — “Ramu” vs “Ramu anna” would never net, so pick, don't retype.
 // dues_outstanding nets on the normalized name.
 
+import AccountPicker from '@/components/accounts/AccountPicker'
+import type { MoneyAccount } from '@/lib/types'
 import ConfirmTap from '@/components/ConfirmTap'
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
@@ -21,10 +23,12 @@ export default function DuesClient({
   parties,
   rows,
   outstanding,
+  accounts,
 }: {
   parties: string[]
   rows: DueRow[]
   outstanding: DueOutstandingRow[]
+  accounts: MoneyAccount[]
 }) {
   const businessToday = useBusinessToday()
   const router = useRouter()
@@ -35,13 +39,19 @@ export default function DuesClient({
   const [againstWhat, setAgainstWhat] = useState('')
   const [ref, setRef] = useState('')
   const [note, setNote] = useState('')
+  // where a repayment landed. Empty until chosen - it is never assumed
+  const [accountId, setAccountId] = useState('')
   const [saving, setSaving] = useState(false)
   const [busy, setBusy] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [saved, setSaved] = useState<Extract<SaveDueResult, { ok: true }> | null>(null)
 
   const canSave =
-    !saving && party.trim() !== '' && parseMoney(amount.trim()) !== null && Number(amount.trim()) > 0
+    !saving &&
+    party.trim() !== '' &&
+    parseMoney(amount.trim()) !== null &&
+    Number(amount.trim()) > 0 &&
+    (direction === 'given' || accountId !== '')
 
   async function onSave() {
     if (!canSave) return
@@ -56,6 +66,7 @@ export default function DuesClient({
         againstWhat: againstWhat.trim(),
         ref: ref.trim(),
         note: note.trim(),
+        accountId: direction === 'received' ? accountId : '',
       })
       if (res.ok) {
         setSaved(res)
@@ -169,6 +180,19 @@ export default function DuesClient({
               className={`${numCls} w-32 text-right`}
             />
           </div>
+          {direction === 'received' && (
+            // CASH DRAWER OR BANK. A repayment is money coming in, and until it
+            // names where, it reaches no balance and no day close: cash handed
+            // over against an old tab left the drawer over at close with
+            // nothing to explain it. Credit GIVEN asks nothing - no money moved.
+            <AccountPicker
+              accounts={accounts}
+              value={accountId}
+              onChange={setAccountId}
+              label="Received into"
+              hint="the cash drawer if they paid cash at the counter, otherwise the bank or UPI account it reached"
+            />
+          )}
           <div className="grid grid-cols-2 gap-3">
             <label className="block">
               <span className={fieldLabelCls}>Against what</span>

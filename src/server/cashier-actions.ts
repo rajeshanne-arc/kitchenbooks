@@ -529,6 +529,7 @@ const DueSchema = z.object({
   againstWhat: z.string().trim().max(200),
   ref: z.string().trim().max(60),
   note: z.string().trim().max(300),
+  accountId: z.string().trim().max(40),
 })
 
 export async function saveDue(raw: SaveDueInput): Promise<SaveDueResult> {
@@ -542,16 +543,26 @@ export async function saveDue(raw: SaveDueInput): Promise<SaveDueResult> {
     const rid = restaurant.id
     const by = await enteredBy()
 
+    // A REPAYMENT NAMES WHERE IT LANDED; credit given names nothing. Money
+    // came in only in the first case, so only there is a blank refused - and
+    // an account on a credit-given row would be a movement that never happened.
+    const accountId =
+      input.direction === 'received'
+        ? await assertAccount(rid, input.accountId, 'the account this repayment landed in — the cash drawer or the bank')
+        : null
+
     const saved = await txn(async (tx) => {
       await tx`select pg_advisory_xact_lock(hashtextextended('kitchenbooks:save:' || ${rid}, 0))`
       // positive = credit given, negative = received back — sign carries direction
       const [row] = await tx<{ id: string }[]>`
-        insert into due_payments (restaurant_id, due_date, party, amount, against_what, ref, note, entered_by)
+        insert into due_payments (restaurant_id, due_date, party, amount, against_what, ref, note, entered_by,
+                                  account_id)
         values (${rid}, ${input.date}, ${cleanName(input.party)},
                 ${input.direction === 'given' ? input.amount : '-' + input.amount},
                 ${input.againstWhat === '' ? null : input.againstWhat},
                 ${input.ref === '' ? null : input.ref},
-                ${input.note === '' ? null : input.note}, ${by})
+                ${input.note === '' ? null : input.note}, ${by},
+                ${accountId})
         returning id`
       return { id: row.id }
     })
@@ -660,8 +671,11 @@ export async function voidDue(id: string): Promise<VoidDueResult> {
       const already = await tx<{ id: string }[]>`select id from due_payments where reverses_id = ${id} limit 1`
       if (already[0]) throw new CashierError('This entry is already voided')
       const [rev] = await tx<{ id: string }[]>`
-        insert into due_payments (restaurant_id, due_date, party, amount, against_what, ref, note, reverses_id, entered_by)
-        select restaurant_id, due_date, party, -amount, against_what, ref, 'void', id, ${by}
+        insert into due_payments (restaurant_id, due_date, party, amount, against_what, ref, note, reverses_id, entered_by,
+                                  account_id)
+        -- account_id copied EXACTLY: money_movements reads the reversal too, so
+        -- a voided repayment naming no account would leave its account up for good
+        select restaurant_id, due_date, party, -amount, against_what, ref, 'void', id, ${by}, account_id
         from due_payments where id = ${id}
         returning id`
       const [check] = await tx<{ zeroed: boolean }[]>`

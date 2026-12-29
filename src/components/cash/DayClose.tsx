@@ -153,10 +153,11 @@ export default function DayClose({
     const vouchers = decimalStringToPaise(prefill.cashierVouchers)
     const vendorPaid = decimalStringToPaise(prefill.vendorCashPaid)
     const staffPaid = decimalStringToPaise(prefill.wagesCashPaid) + decimalStringToPaise(prefill.advancesCashPaid)
+    const duesIn = decimalStringToPaise(prefill.duesCashReceived)
     const extra = money(extraIn)
     const handed = money(handedOver)
     if (Number.isNaN(extra) || Number.isNaN(handed)) return null
-    const expected = opening + pos + income + offBook + extra - vouchers - vendorPaid - staffPaid - handed
+    const expected = opening + pos + income + offBook + extra + duesIn - vouchers - vendorPaid - staffPaid - handed
     const countedP = counted.trim() === '' ? null : parseMoney(counted.trim())
     return { expected, difference: countedP === null ? null : countedP - expected }
   })()
@@ -239,6 +240,9 @@ export default function DayClose({
             <Rung label="Off-book cash" value={formatMoneyString(saved.off_book_cash)} sign="+" />
           )}
           <Rung label="Extra cash in" value={formatMoneyString(saved.extra_cash_in)} sign="+" />
+          {decimalStringToPaise(saved.dues_cash_received) !== 0 && (
+            <Rung label="Credit repaid in cash" value={formatMoneyString(saved.dues_cash_received)} sign="+" />
+          )}
           <Rung label="Cashier vouchers" value={formatMoneyString(saved.cashier_vouchers)} sign="−" />
           {decimalStringToPaise(saved.vendor_cash_paid) !== 0 && (
             <Rung label="Vendors paid from the till" value={formatMoneyString(saved.vendor_cash_paid)} sign="−" />
@@ -346,6 +350,9 @@ export default function DayClose({
                 className={`${numCls} w-28 text-right`}
               />
             </div>
+            {decimalStringToPaise(prefill.duesCashReceived) !== 0 && (
+              <Rung label="Credit repaid in cash" value={formatMoneyString(prefill.duesCashReceived)} sign="+" />
+            )}
             <Rung label="Cashier vouchers" value={formatMoneyString(prefill.cashierVouchers)} sign="−" />
             {decimalStringToPaise(prefill.vendorCashPaid) !== 0 && (
               <Rung label="Vendors paid from the till" value={formatMoneyString(prefill.vendorCashPaid)} sign="−" />
