@@ -463,6 +463,7 @@ export default function IssueEntry({
             ) : (
               <>
                 <select
+                  aria-label="Catering event this stock is for"
                   value={cateringId}
                   onChange={(e) => setCateringId(e.target.value)}
                   className={selectCls}
