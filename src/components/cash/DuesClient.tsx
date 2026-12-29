@@ -161,6 +161,7 @@ export default function DuesClient({
             ))}
             <input
               inputMode="decimal"
+              aria-label="Amount"
               placeholder="0.00"
               value={amount}
               onChange={(e) => setAmount(e.target.value.replace(/[^\d.]/g, ''))}

@@ -544,6 +544,7 @@ function LineRow({
       <div className="flex flex-wrap items-center gap-x-2 gap-y-1.5">
         <input
           inputMode="decimal"
+          aria-label="Quantity"
           placeholder="Qty"
           value={line.qty}
           onChange={(e) => patch({ qty: sanitizeAmount(e.target.value) })}
@@ -557,6 +558,7 @@ function LineRow({
           </span>
           <input
             inputMode="decimal"
+            aria-label="Rate"
             placeholder="Rate"
             value={line.rate}
             onChange={(e) => patch({ rate: sanitizeAmount(e.target.value) })}

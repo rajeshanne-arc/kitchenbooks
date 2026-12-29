@@ -30,6 +30,7 @@ export default function FilterInput({ placeholder }: { placeholder: string }) {
     <input
       value={q}
       onChange={(e) => setQ(e.target.value)}
+      aria-label={placeholder}
       placeholder={placeholder}
       className={`${inputCls} mt-4`}
     />

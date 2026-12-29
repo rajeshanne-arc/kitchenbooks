@@ -211,6 +211,7 @@ export default function PaymentClient({
             setQ(e.target.value)
             setSearching(true)
           }}
+          aria-label="Search vendors by name or code"
           placeholder="Search vendors by name or code"
           className={`${inputCls} mt-2`}
         />

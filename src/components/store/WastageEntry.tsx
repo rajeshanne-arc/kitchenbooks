@@ -172,6 +172,7 @@ export default function WastageEntry({ reasons }: { reasons: string[] }) {
                       inputMode="decimal"
                       value={l.qty}
                       onChange={(e) => patchLine(l.key, { qty: cleanQty(e.target.value) })}
+                      aria-label="Quantity lost"
                       placeholder="0"
                       className={`${numCls} w-20 text-right`}
                     />
@@ -183,6 +184,7 @@ export default function WastageEntry({ reasons }: { reasons: string[] }) {
                     {/* PER LINE. Two things in the same bin on the same day are
                         usually lost for two different reasons. */}
                     <select
+                      aria-label="Reason"
                       value={l.reason}
                       onChange={(e) => patchLine(l.key, { reason: e.target.value })}
                       className={selectCls}
@@ -199,6 +201,7 @@ export default function WastageEntry({ reasons }: { reasons: string[] }) {
                     <input
                       value={l.note}
                       onChange={(e) => patchLine(l.key, { note: e.target.value })}
+                      aria-label="Note"
                       placeholder="optional"
                       className={`${inputCls} w-32`}
                     />

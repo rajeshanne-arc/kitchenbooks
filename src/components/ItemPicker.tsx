@@ -233,6 +233,7 @@ export default function ItemPicker({
         onKeyDown={(e) => {
           if (e.key === 'Escape') setOpen(false)
         }}
+        aria-label="Item"
         placeholder="Item — search or add"
         className={inputCls}
       />

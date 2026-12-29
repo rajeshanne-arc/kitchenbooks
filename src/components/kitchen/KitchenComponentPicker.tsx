@@ -83,6 +83,7 @@ export default function KitchenComponentPicker({
         onKeyDown={(e) => {
           if (e.key === 'Escape') setOpen(false)
         }}
+        aria-label={placeholder}
         placeholder={placeholder}
         className={inputCls}
       />

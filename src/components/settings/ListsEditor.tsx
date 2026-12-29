@@ -126,6 +126,7 @@ export default function ListsEditor({ initialOptions }: { initialOptions: ListOp
                     void run(addListOption(key, draft.trim()), (opts) => ({ headline: `“${draft.trim()}” added to ${name}`, sub: `${opts.filter((r) => r.list_key === key && r.status === 'active').length} values on this list, offered in the order shown.` })).then(() => setDrafts((d) => ({ ...d, [key]: '' })))
                   }
                 }}
+                aria-label={`Add a value to ${name}`}
                 placeholder="add a value"
                 className={`${numCls} w-full`}
                 maxLength={60}

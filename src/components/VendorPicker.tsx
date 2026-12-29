@@ -127,6 +127,7 @@ export default function VendorPicker({
         onKeyDown={(e) => {
           if (e.key === 'Escape') setOpen(false)
         }}
+        aria-label="Vendor"
         placeholder="Type to find or add a vendor"
         className={inputCls}
       />

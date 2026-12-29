@@ -353,6 +353,7 @@ export default function PeopleClient({ staff }: { staff: StaffIdentity[] }) {
         <input
           value={q}
           onChange={(e) => setQ(e.target.value)}
+          aria-label="Filter by name, code or department"
           placeholder="Filter by name, code or department"
           maxLength={60}
           className={`${inputCls} mt-2`}

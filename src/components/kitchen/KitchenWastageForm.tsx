@@ -281,6 +281,7 @@ export default function KitchenWastageForm({
                         value={l.qty}
                         disabled={l.valueOnly}
                         onChange={(e) => patchLine(l.key, { qty: cleanQty(e.target.value) })}
+                        aria-label="Quantity lost"
                         placeholder={l.valueOnly ? '—' : '0'}
                         className={`${numCls} w-20 text-right disabled:bg-stone-100 disabled:text-stone-400`}
                       />
@@ -294,6 +295,7 @@ export default function KitchenWastageForm({
                       {/* PER LINE — burnt gravy and expired milk, same bin,
                           same night, different reasons. */}
                       <select
+                        aria-label="Reason"
                         value={l.reason}
                         onChange={(e) => patchLine(l.key, { reason: e.target.value })}
                         className={selectCls}
