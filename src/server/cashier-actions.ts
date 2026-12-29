@@ -10,6 +10,7 @@
 // cost. Off-book CASH lands on the day's ladder through the view; nothing
 // here re-adds it.
 
+import { PARTNER_KINDS } from '@/lib/partners'
 import { z } from 'zod'
 import { tsql, txn } from '@/lib/db'
 import { getRestaurant } from '@/server/queries'
@@ -166,7 +167,7 @@ export async function saveSettlement(raw: SaveSettlementInput): Promise<SaveSett
         insert into partner_settlements (restaurant_id, partner, period_start, period_end,
                                          gross_sales, commission, other_deductions,
                                          amount_received, received_date, note, entered_by,
-                                         billed_by_us, claimed_by_them, account_id)
+                                         billed_by_us, claimed_by_them, reference, account_id)
         values (${rid}, ${match.name}, ${input.periodStart}, ${input.periodEnd},
                 ${input.grossSales},
                 ${input.commission === '' ? null : input.commission},
@@ -218,10 +219,16 @@ export async function voidSettlement(id: string): Promise<VoidSettlementResult> 
       const [rev] = await tx<{ id: string }[]>`
         insert into partner_settlements (restaurant_id, partner, period_start, period_end,
                                          gross_sales, commission, other_deductions,
-                                         amount_received, received_date, note, reverses_id, entered_by)
+                                         amount_received, received_date, note, reverses_id, entered_by,
+                                         billed_by_us, claimed_by_them, reference, account_id)
+        -- account_id is copied EXACTLY: money_movements reads the reversal too,
+        -- so a void naming no account would leave the original account up by
+        -- the receipt for good. Billed and claimed are negated with the rest,
+        -- so the pair cancels on the gap as it does on the money.
         select restaurant_id, partner, period_start, period_end,
                -gross_sales, -commission, -other_deductions, -amount_received,
-               received_date, 'void', id, ${by}
+               received_date, 'void', id, ${by},
+               -billed_by_us, -claimed_by_them, reference, account_id
         from partner_settlements where id = ${id}
         returning id`
       const [check] = await tx<{ zeroed: boolean }[]>`
@@ -689,6 +696,9 @@ const PartnerSchema = z.object({
 export async function createPartner(raw: SavePartnerInput): Promise<SavePartnerResult> {
   try {
     const input = PartnerSchema.parse(raw)
+    if (!(PARTNER_KINDS as readonly string[]).includes(input.kind)) {
+      throw new CashierError(`A partner is one of: ${PARTNER_KINDS.join(' or ')}`)
+    }
     if (input.agreedCommissionPct !== '' && Number(input.agreedCommissionPct) > 100) {
       throw new CashierError('A commission is a percentage — 100 max')
     }
@@ -723,6 +733,9 @@ export async function updatePartner(id: string, raw: SavePartnerInput): Promise<
   try {
     if (!UUID.test(id)) throw new CashierError('Malformed partner id')
     const input = PartnerSchema.parse(raw)
+    if (!(PARTNER_KINDS as readonly string[]).includes(input.kind)) {
+      throw new CashierError(`A partner is one of: ${PARTNER_KINDS.join(' or ')}`)
+    }
     if (input.agreedCommissionPct !== '' && Number(input.agreedCommissionPct) > 100) {
       throw new CashierError('A commission is a percentage — 100 max')
     }
