@@ -499,6 +499,38 @@ async function run() {
     assert.deepEqual(missing, [], missing.join('; '))
   })
 
+  await check('wages are prorated by the days of the MONTH, never by the length of the pay period', async () => {
+    // earned was base x days_paid / days_in_PERIOD. A whole calendar month hides
+    // that; anything else overpays - three days worked in a three-day period
+    // earned the full monthly salary, and two half-month runs paid a month twice.
+    // The invariant: the same marked days earn the same money whatever period
+    // is drawn round them. Read-only, on whatever attendance exists.
+    const { readFileSync } = await import('node:fs')
+    const src = readFileSync('src/server/payroll-queries.ts', 'utf8').replace(/--[^\n]*/g, '')
+    assert.ok(!/\/\s*\(select n from days\)/.test(src), 'the draft divides by the length of the period again')
+    const { getPayrollDraft } = await import('../src/server/payroll-queries')
+    const span = await tsql<{ first: string | null; last: string | null; m0: string | null; m1: string | null; one_month: boolean }[]>`
+      select min(a.att_date)::text as first, max(a.att_date)::text as last,
+             date_trunc('month', min(a.att_date))::date::text as m0,
+             (date_trunc('month', min(a.att_date)) + interval '1 month - 1 day')::date::text as m1,
+             date_trunc('month', min(a.att_date)) = date_trunc('month', max(a.att_date)) as one_month
+      from attendance_current a join staff st on st.id = a.staff_id
+      where st.restaurant_id = ${rid} and st.base_salary is not null and st.employment_type <> 'contract'
+        and a.att_date >= (select date_trunc('month', max(att_date)) from attendance_current x
+                           join staff s2 on s2.id = x.staff_id where s2.restaurant_id = ${rid})`
+    const sp = span[0]
+    if (!sp || sp.first === null || sp.last === null || sp.m0 === null || sp.m1 === null || sp.first === sp.m0 && sp.last === sp.m1) {
+      console.log('      UNTESTED by value: needs a month with marks on only part of it')
+      return
+    }
+    const whole = await getPayrollDraft(rid, sp.m0, sp.m1)
+    const part = await getPayrollDraft(rid, sp.first, sp.last)
+    const key = (d: typeof whole) => d.filter((l) => Number(l.earned) > 0).map((l) => `${l.staff_code}=${l.earned}`).sort().join(' ')
+    assert.ok(key(whole) !== '', 'no salaried person earned anything in that month - the fixture cannot tell the two rules apart')
+    assert.equal(key(part), key(whole), `the same days earn different money in ${sp.first}..${sp.last} than in ${sp.m0}..${sp.m1}`)
+    console.log(`      ${sp.first}..${sp.last} and ${sp.m0}..${sp.m1}: ${key(whole)}`)
+  })
+
   await check('expenses, contract bills and casual labour refuse a cash ACCOUNT, not only the cash MODE', async () => {
     // day_close_ladder reads none of these three tables, so money leaving the
     // drawer through them would leave it short at close with nothing to say

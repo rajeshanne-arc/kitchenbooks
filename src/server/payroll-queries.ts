@@ -9,7 +9,7 @@
 //
 // THE PAY LAW LIVES IN THE DATABASE, not here: present = 1, half = 0.5,
 // off = 1 (off is PAID — a stated assumption), leave and absent = 0,
-// divided by the REAL days of the period. labour_cost_by_section has
+// divided by the REAL days of the month each day falls in. labour_cost_by_section has
 // applied exactly that since phase 5; the draft below reproduces it
 // verbatim rather than inventing a second arithmetic that could drift.
 import 'server-only'
@@ -124,7 +124,20 @@ export async function getPayrollDraft(
       select (${to}::date - ${from}::date + 1)::numeric as n
     ),
     marks as (
-      select a.staff_id, sum(${sql.unsafe(PAY_FACTOR)}) as days_paid
+      select a.staff_id, sum(${sql.unsafe(PAY_FACTOR)}) as days_paid,
+             -- THE SHARE OF A MONTH'S SALARY THESE DAYS EARN: each paid day is
+             -- worth one over the real days of ITS OWN month - the pay law as
+             -- labour_cost_by_section has applied it since phase 5.
+             --
+             -- It used to be days_paid over the days of the PERIOD. For a whole
+             -- calendar month that is the same number; for anything else it is
+             -- wrong in the expensive direction - fifteen days worked in a
+             -- fifteen-day period earned the WHOLE monthly salary, and two
+             -- half-month runs paid a month twice. It also made the wage slip
+             -- and the P and L state different labour for the same days.
+             sum((${sql.unsafe(PAY_FACTOR)})::numeric
+                 / extract(day from (date_trunc('month', a.att_date) + interval '1 month - 1 day'))::numeric
+             ) as month_share
       from attendance_current a
       join staff st on st.id = a.staff_id
       where st.restaurant_id = ${restaurantId}
@@ -161,9 +174,7 @@ export async function getPayrollDraft(
            least(coalesce(m.days_paid, 0), (select n from days))::text as days_paid,
            coalesce(s.base_salary, 0)::text as base_salary,
            (s.base_salary is null) as unsalaried,
-           round(coalesce(s.base_salary, 0)
-                 * least(coalesce(m.days_paid, 0), (select n from days))
-                 / (select n from days), 2)::text as earned,
+           round(coalesce(s.base_salary, 0) * coalesce(m.month_share, 0), 2)::text as earned,
            greatest(coalesce(adv.total, 0) - coalesce(rc.total, 0), 0)::text as advance_outstanding,
            adv.instalment::text as instalment,
            adv.expected_end::text as expected_end,
