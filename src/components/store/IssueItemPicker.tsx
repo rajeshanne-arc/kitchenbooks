@@ -110,6 +110,7 @@ export default function IssueItemPicker({
         onKeyDown={(e) => {
           if (e.key === 'Escape') setOpen(false)
         }}
+        aria-label="Item"
         placeholder={suggestions.length > 0 ? 'Item — tap one, or search' : 'Item — search purchased items'}
         className={inputCls}
       />

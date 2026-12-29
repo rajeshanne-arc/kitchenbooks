@@ -269,6 +269,7 @@ export default function PoDraft({
                         <input
                           value={l.qty}
                           onChange={(e) => patch(l.key, { qty: e.target.value })}
+                          aria-label={`Quantity of ${l.name}`}
                           placeholder="0"
                           inputMode="decimal"
                           className={`${numCls} w-20 text-right`}
@@ -279,6 +280,7 @@ export default function PoDraft({
                         <input
                           value={l.rate}
                           onChange={(e) => patch(l.key, { rate: e.target.value })}
+                          aria-label={`Rate for ${l.name}`}
                           placeholder="—"
                           inputMode="decimal"
                           className={`${numCls} w-24 text-right`}

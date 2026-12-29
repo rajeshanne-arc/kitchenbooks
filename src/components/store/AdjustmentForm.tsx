@@ -233,6 +233,7 @@ export default function AdjustmentForm({ reasons }: { reasons: string[] }) {
                   <td className={tdNumCls}>
                     <input
                       inputMode="decimal"
+                      aria-label="Quantity"
                       placeholder="0"
                       value={l.qty}
                       onChange={(e) => patchLine(l.key, { qty: e.target.value.replace(/[^\d.]/g, '') })}

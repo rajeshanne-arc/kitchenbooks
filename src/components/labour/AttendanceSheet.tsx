@@ -113,6 +113,7 @@ export default function AttendanceSheet({ date, initialSheet }: { date: string; 
       <section className={cardCls}>
         <div className="flex flex-wrap items-center justify-between gap-3">
           <input
+            aria-label="Attendance date"
             type="date"
             value={date}
             onChange={(e) => {

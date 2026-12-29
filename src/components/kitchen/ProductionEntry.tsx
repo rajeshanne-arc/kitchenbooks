@@ -280,6 +280,7 @@ export default function ProductionEntry({
                   <tr key={l.key} className={trCls}>
                     <td className={tdCls}>
                       <select
+                        aria-label="What was made"
                         value={l.recipeId}
                         onChange={(e) => patchLine(l.key, { recipeId: e.target.value })}
                         className={selectCls}
@@ -322,6 +323,7 @@ export default function ProductionEntry({
                         inputMode="decimal"
                         value={l.qty}
                         onChange={(e) => patchLine(l.key, { qty: cleanQty(e.target.value) })}
+                        aria-label="Quantity made"
                         placeholder="0"
                         className={`${numCls} w-24 text-right`}
                       />

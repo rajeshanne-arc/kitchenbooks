@@ -324,6 +324,7 @@ export default function ClosingEntry({
               <div className="flex items-center gap-2">
                 <input
                   inputMode="decimal"
+                  aria-label="Quantity"
                   placeholder="Qty"
                   value={line.qty}
                   onChange={(e) => patchLine(line.key, { qty: cleanQty(e.target.value) })}
