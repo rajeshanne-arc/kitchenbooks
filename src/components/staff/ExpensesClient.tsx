@@ -5,6 +5,7 @@
 // drawer? that is a Cash Voucher, and it belongs on the Cash page where
 // the ladder can see it. The server refuses 'Cash' by name.
 
+import ConfirmTap from '@/components/ConfirmTap'
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import type { ExpenseRow, MoneyAccount, RecurringExpenseOffer, SaveExpensesResult } from '@/lib/types'
@@ -425,14 +426,12 @@ export default function ExpensesClient({
                 <span className="flex shrink-0 items-center gap-2">
                   <span className="tabular-nums text-sm font-semibold text-stone-900">{formatMoneyString(r.amount)}</span>
                   {!r.is_reversal && !r.is_voided && (
-                    <button
-                      type="button"
-                      onClick={() => void onVoid(r.id)}
+                    <ConfirmTap
+                      onConfirm={() => onVoid(r.id)}
                       disabled={busy !== null}
+                      busy={busy === r.id}
                       className="rounded-lg border border-stone-200 px-2 py-1 text-xs font-medium text-stone-500 hover:border-red-300 hover:text-red-700 disabled:opacity-50"
-                    >
-                      {busy === r.id ? '…' : 'Void'}
-                    </button>
+                    />
                   )}
                 </span>
               </li>
