@@ -176,9 +176,9 @@ async function main() {
   assert.equal(decimalStringToPaise(giveaway.cost_value), 0, 'void nets the month')
 
   // ---- 4. dues: normalized party netting
-  const d1 = await saveDue({ date: NR_DATE, party: 'Zz Ramu', amount: '500', direction: 'given', againstWhat: 'zz advance', ref: '', note: 'zz cashier smoke' })
+  const d1 = await saveDue({ date: NR_DATE, party: 'Zz Ramu', amount: '500', direction: 'given', againstWhat: 'zz advance', ref: '', note: 'zz cashier smoke', accountId: '' })
   assert.ok(d1.ok, `due failed: ${d1.ok === false ? d1.error : ''}`)
-  const d2 = await saveDue({ date: NR_DATE, party: 'zz ramu', amount: '200', direction: 'received', againstWhat: '', ref: '', note: 'zz cashier smoke' })
+  const d2 = await saveDue({ date: NR_DATE, party: 'zz ramu', amount: '200', direction: 'received', againstWhat: '', ref: '', note: 'zz cashier smoke', accountId: ACCOUNT })
   assert.ok(d2.ok)
   assert.equal(decimalStringToPaise(d2.due.amount), -20000, 'received back is the negative direction')
   let outstanding = await getDuesOutstanding(rid)

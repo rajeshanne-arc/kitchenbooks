@@ -875,6 +875,8 @@ async function run() {
       // These reach the cash and bank registers through their ACCOUNT rather
       // than their kind, which is the correct route for money that moved.
       'Voucher', 'Other income', 'Settlement', 'Staff fund',
+      // a customer repaying credit: it names the drawer or a bank account
+      'Due received',
     ])
     const orphans = kinds.map((k) => k.kind).filter((k) => !CLAIMED.has(k))
     assert.deepEqual(orphans, [], `money with no register: ${orphans.join(', ')}`)

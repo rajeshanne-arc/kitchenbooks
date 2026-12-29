@@ -19,6 +19,7 @@ const LADDER_SELECT = `
          l.vendor_cash_paid::text as vendor_cash_paid,
          l.wages_cash_paid::text as wages_cash_paid,
          l.advances_cash_paid::text as advances_cash_paid,
+         l.dues_cash_received::text as dues_cash_received,
          l.handed_over::text as handed_over,
          l.handed_to,
          l.expected_cash::text as expected_cash,
@@ -90,6 +91,7 @@ export async function getClosePrefill(
       vendor_cash_paid: string
       wages_cash_paid: string
       advances_cash_paid: string
+      dues_cash_received: string
     }[]
   >`
     select
@@ -127,7 +129,12 @@ export async function getClosePrefill(
       coalesce((select sum(sa.amount)::text from staff_advances sa
           join money_accounts a on a.restaurant_id = sa.restaurant_id and a.id = sa.account_id
         where sa.restaurant_id = ${restaurantId} and sa.adv_date = ${date}::date
-          and a.is_till), '0') as advances_cash_paid`
+          and a.is_till), '0') as advances_cash_paid,
+      -- credit repaid into the till: money IN, so the stored negative is flipped
+      coalesce((select sum(- dp.amount)::text from due_payments dp
+          join money_accounts a on a.restaurant_id = dp.restaurant_id and a.id = dp.account_id
+        where dp.restaurant_id = ${restaurantId} and dp.due_date = ${date}::date
+          and a.is_till), '0') as dues_cash_received`
 
   const base = {
     date,
@@ -138,6 +145,7 @@ export async function getClosePrefill(
     vendorCashPaid: state.vendor_cash_paid,
     wagesCashPaid: state.wages_cash_paid,
     advancesCashPaid: state.advances_cash_paid,
+    duesCashReceived: state.dues_cash_received,
     priorFilings: state.prior_filings,
     anyCloses: state.any_closes,
   }

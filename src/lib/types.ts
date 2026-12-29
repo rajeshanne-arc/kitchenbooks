@@ -1638,6 +1638,8 @@ export type ClosePrefill =
       wagesCashPaid: string
       /** staff advances handed out of the till on this day */
       advancesCashPaid: string
+      /** credit a customer repaid in cash into the till on this day */
+      duesCashReceived: string
       priorFilings: number
       anyCloses: boolean
     }
@@ -1654,6 +1656,7 @@ export type DayCloseLadderRow = {
   vendor_cash_paid: string
   wages_cash_paid: string
   advances_cash_paid: string
+  dues_cash_received: string
   handed_over: string
   handed_to: string | null
   expected_cash: string
@@ -2459,6 +2462,10 @@ export type SaveDueInput = {
   againstWhat: string
   ref: string
   note: string
+  /** WHERE A REPAYMENT LANDED - the cash drawer or a bank account. Required
+   *  when direction is 'received' and refused blank; ignored when credit is
+   *  GIVEN, because nothing came in and there is no account to name. */
+  accountId: string
 }
 
 export type SaveDueResult = { ok: true; due: DueRow; outstanding: DueOutstandingRow[] } | { ok: false; error: string }
