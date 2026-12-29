@@ -12,11 +12,11 @@
 // ₹330 and Sneha at ₹300, so a borrowed rate is wrong by ten per cent on a
 // field somebody tabs past.
 
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { createPurchaseOrder, updatePurchaseOrder } from '@/server/po-actions'
 import { formatMoneyString, decimalStringToPaise, parseMoney, parseQty } from '@/lib/money'
-import type { PoDraftLine, PoLineRow } from '@/lib/types'
+import type { ItemHit, ItemHitExisting, PoDraftLine, PoLineRow } from '@/lib/types'
 import SaveAck from '@/components/SaveAck'
 import Honesty from '@/components/Honesty'
 import {
@@ -60,6 +60,23 @@ const fromExisting = (l: PoLineRow, key: number): Line => ({
   hint: null,
 })
 
+// A line added BY HAND. The rate follows the same rule as a suggested one: only
+// what THIS vendor last charged is offered. A rate from another vendor is left
+// blank and said, because a borrowed price reads as a quote they never gave.
+const fromHit = (h: ItemHitExisting, key: number): Line => ({
+  key,
+  itemId: h.id,
+  code: h.code,
+  name: h.name,
+  unit: h.purchase_unit,
+  qty: '',
+  rate: h.rate_source === 'vendor' && h.prefill_rate !== null ? String(Number(h.prefill_rate)) : '',
+  hint:
+    h.rate_source === 'vendor' && h.prefill_rate !== null
+      ? `their last: ${formatMoneyString(h.prefill_rate)}`
+      : 'never billed by them',
+})
+
 export default function PoDraft({
   vendorId,
   vendorName,
@@ -93,6 +110,47 @@ export default function PoDraft({
   const patch = (key: number, p: Partial<Line>) =>
     setLines((ls) => ls.map((l) => (l.key === key ? { ...l, ...p } : l)))
   const drop = (key: number) => setLines((ls) => ls.filter((l) => l.key !== key))
+
+  // ADDING AN ITEM BY HAND. Reorder only knows about replenishment; a party
+  // booking or a dish trial needs things no reorder level will ever suggest,
+  // and an order opened with no suggestions had no way to gain a line at all.
+  // The search is the bill's own (scoped and ranked by this vendor), and an
+  // item already on the order is not offered twice - the server refuses a
+  // second line for one item, and a refusal at save is a refusal after the work.
+  const [q, setQ] = useState('')
+  const [hits, setHits] = useState<ItemHitExisting[]>([])
+  const [searching, setSearching] = useState(false)
+  useEffect(() => {
+    const term = q.trim()
+    let stale = false
+    const t = setTimeout(async () => {
+      if (term.length < 2) {
+        if (!stale) setHits([])
+        return
+      }
+      setSearching(true)
+      try {
+        const res = await fetch(`/api/items/search?q=${encodeURIComponent(term)}&vendor=${vendorId}`)
+        const data: unknown = res.ok ? await res.json() : []
+        if (!stale) setHits(Array.isArray(data) ? (data as ItemHit[]).filter((h): h is ItemHitExisting => h.kind === 'item') : [])
+      } catch {
+        if (!stale) setHits([])
+      } finally {
+        if (!stale) setSearching(false)
+      }
+    }, 200)
+    return () => {
+      stale = true
+      clearTimeout(t)
+    }
+  }, [q, vendorId])
+  const onOrder = new Set(lines.map((l) => l.itemId))
+  const offered = hits.filter((h) => !onOrder.has(h.id))
+  const add = (h: ItemHitExisting) => {
+    setLines((ls) => [...ls, fromHit(h, ls.reduce((m, l) => Math.max(m, l.key), -1) + 1)])
+    setQ('')
+    setHits([])
+  }
 
   const filled = lines.filter((l) => l.qty.trim() !== '' && parseQty(l.qty.trim()) !== null)
   const totalPaise = useMemo(
@@ -180,8 +238,8 @@ export default function PoDraft({
         </div>
         {lines.length === 0 ? (
           <p className="mt-2 text-sm text-stone-600">
-            Nothing from this vendor is at or below its reorder level. Set reorder levels on the item master,
-            or add lines to an order raised by hand.
+            Nothing from this vendor is at or below its reorder level, so nothing is suggested. Add what you
+            need below.
           </p>
         ) : (
           <div className="mt-2 overflow-x-auto">
@@ -242,6 +300,49 @@ export default function PoDraft({
             </table>
           </div>
         )}
+
+        <div className="mt-3">
+          <label className="block">
+            <span className={fieldLabelCls}>Add an item</span>
+            <input
+              value={q}
+              onChange={(e) => setQ(e.target.value)}
+              placeholder="Type a name or code"
+              autoComplete="off"
+              className={inputCls}
+            />
+          </label>
+          {q.trim().length >= 2 && (
+            <ul className="mt-1 divide-y divide-rule-soft rounded-xl border border-rule bg-white">
+              {offered.map((h) => (
+                <li key={h.id}>
+                  <button
+                    type="button"
+                    onClick={() => add(h)}
+                    className="flex min-h-10 w-full items-center justify-between gap-3 px-3 py-2 text-left text-sm hover:bg-stone-50"
+                  >
+                    <span>
+                      {h.name}
+                      <span className="ml-1.5 font-mono text-[11px] text-stone-400">{h.code}</span>
+                    </span>
+                    <span className="text-[11px] text-stone-500">
+                      {h.from_vendor ? `${vendorName} has sent this` : h.unit_name}
+                    </span>
+                  </button>
+                </li>
+              ))}
+              {offered.length === 0 && (
+                <li className="px-3 py-2 text-sm text-stone-500">
+                  {searching
+                    ? 'Searching…'
+                    : hits.length > 0
+                      ? 'Already on this order — change its quantity above.'
+                      : 'No item matches. A new item is created on a bill or in Masters → Items.'}
+                </li>
+              )}
+            </ul>
+          )}
+        </div>
 
         <label className="mt-3 block">
           <span className={fieldLabelCls}>Note to the vendor (optional)</span>
