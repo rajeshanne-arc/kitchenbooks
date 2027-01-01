@@ -499,6 +499,32 @@ async function run() {
     assert.deepEqual(missing, [], missing.join('; '))
   })
 
+  await check('a payroll run is one whole calendar month, refused on the server', async () => {
+    // Thrayam generates salary once a month. Any other span was the only way to
+    // get payroll wrong by picking dates, so the rule is by value here and at
+    // the action - the month picker is a courtesy, a form can be posted to.
+    const { isWholeMonth, monthBounds } = await import('../src/lib/pay-period')
+    const cases: [string, string, boolean][] = [
+      ['2026-12-01', '2026-12-31', true],
+      ['2024-02-01', '2024-02-29', true], // leap February
+      ['2026-02-01', '2026-02-28', true],
+      ['2026-02-01', '2026-02-29', false], // a day that does not exist
+      ['2026-12-01', '2026-12-29', false], // stops short
+      ['2026-12-02', '2026-12-31', false], // starts late
+      ['2026-11-01', '2026-12-31', false], // two months
+      ['2026-12-27', '2026-12-29', false],
+    ]
+    for (const [a, b, want] of cases) assert.equal(isWholeMonth(a, b), want, `${a}..${b}`)
+    assert.deepEqual(monthBounds('2024-02'), { from: '2024-02-01', to: '2024-02-29' })
+    assert.equal(monthBounds('2026-13'), null)
+    const { readFileSync } = await import('node:fs')
+    const src = readFileSync('src/server/payroll-actions.ts', 'utf8')
+    const start = src.indexOf('export async function preparePayrollRun(')
+    assert.ok(start !== -1, 'preparePayrollRun not found')
+    const body = src.slice(start, src.indexOf('export async function ', start + 1))
+    assert.ok(/if \(!isWholeMonth\(input\.periodStart, input\.periodEnd\)\)/.test(body), 'preparePayrollRun does not refuse a span that is not a whole month')
+  })
+
   await check('wages are prorated by the days of the MONTH, never by the length of the pay period', async () => {
     // earned was base x days_paid / days_in_PERIOD. A whole calendar month hides
     // that; anything else overpays - three days worked in a three-day period

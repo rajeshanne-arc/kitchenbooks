@@ -17,6 +17,7 @@
 // app captures WHAT WAS WITHHELD and WHAT WAS PAID. The rate is the
 // accountant's, and so is the filing.
 
+import { isWholeMonth } from '@/lib/pay-period'
 import { z } from 'zod'
 import { tsql, txn } from '@/lib/db'
 import { getRestaurant } from '@/server/queries'
@@ -118,6 +119,13 @@ export async function preparePayrollRun(raw: PreparePayrollInput): Promise<Payro
     const input = PrepareSchema.parse(raw)
     const by = await actor(['accountant', 'owner'], 'Preparing a payroll run')
     if (input.periodEnd < input.periodStart) throw new PayrollError('The period ends before it starts')
+    // The form only offers a month; this is the rule, because a form can always
+    // be posted to directly.
+    if (!isWholeMonth(input.periodStart, input.periodEnd)) {
+      throw new PayrollError(
+        'A payroll run covers one whole calendar month — the 1st to the last day. Somebody who left mid-month is still paid for the days marked.',
+      )
+    }
 
     const restaurant = await getRestaurant()
     const rid = restaurant.id

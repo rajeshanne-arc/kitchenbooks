@@ -8,6 +8,7 @@
 // The period lives in the URL rather than in the form, because the draft is a
 // SERVER read: changing the month must re-run the pay law in the database, not
 // adjust anything on screen.
+import { isWholeMonth } from '@/lib/pay-period'
 import { getRestaurant } from '@/server/queries'
 import { getPayrollDraft, listPayrollRuns } from '@/server/payroll-queries'
 import PayrollRunsList from '@/components/accountant/PayrollRunsList'
@@ -59,9 +60,14 @@ export default async function PayrollRunsPage({
 }) {
   const { from: fromParam, to: toParam, view } = await searchParams
   const runView = readView('payroll', view)
-  const offered = lastMonth(await businessToday())
-  const from = isDate(fromParam) ? fromParam : offered.from
-  const to = isDate(toParam) ? toParam : offered.to
+  const today = await businessToday()
+  const offered = lastMonth(today)
+  // ONE WHOLE MONTH OR THE OFFER. A bookmarked or hand-typed span that is not
+  // exactly a calendar month falls back to last month rather than drafting a
+  // run the server would then refuse after the overtime had been keyed in.
+  const whole = isDate(fromParam) && isDate(toParam) && isWholeMonth(fromParam, toParam)
+  const from = whole ? fromParam : offered.from
+  const to = whole ? toParam : offered.to
 
   const restaurant = await getRestaurant()
   // A backwards period would have the draft dividing by a negative day count,
@@ -117,7 +123,7 @@ export default async function PayrollRunsPage({
         {/* Keyed on the loaded period: a new draft arrives as a new form
             rather than as new props on a component holding the old month's
             typing. */}
-        <PrepareRun key={`${from}:${to}`} draft={draft} loadedFrom={from} loadedTo={to} clash={clash} />
+        <PrepareRun key={`${from}:${to}`} draft={draft} loadedFrom={from} loadedTo={to} clash={clash} today={today} />
       </div>
 
       <p className="mt-3 text-center text-xs text-stone-400">
