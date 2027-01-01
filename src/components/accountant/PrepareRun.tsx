@@ -15,6 +15,7 @@
 // form — a soft navigation that leaves old state mounted is the bug that made
 // indent prefill "land nowhere".
 
+import { monthBounds } from '@/lib/pay-period'
 import { useState, useTransition } from 'react'
 import PersonLink from '@/components/labour/PersonLink'
 import { useRouter } from 'next/navigation'
@@ -61,11 +62,14 @@ export default function PrepareRun({
   draft,
   loadedFrom,
   loadedTo,
+  today,
   clash,
 }: {
   draft: PayrollDraftLine[]
   loadedFrom: string
   loadedTo: string
+  /** the business day, from the server - never the browser clock */
+  today: string
   /** a live run already covering this period — the server refuses a second */
   clash: PayrollRunRow | null
 }) {
@@ -175,29 +179,31 @@ export default function PrepareRun({
       <section className={cardCls}>
         <h2 className={sectionHeadCls}>Which month</h2>
         <p className="mt-1.5 text-sm text-stone-700">
-          Last month is offered because it is the one almost always being run. It is an offer — pick
-          any period and the draft is worked out again from the attendance inside it.
+          Salary is generated once a month, for the whole month — the 1st to the last day. Last month is
+          offered because it is the one almost always being run.
         </p>
-        <div className="mt-3 grid grid-cols-2 gap-3">
-          <label className="block">
-            <span className={fieldLabelCls}>From</span>
-            <input
-              type="date"
-              value={from}
-              onChange={(e) => setFrom(e.target.value)}
-              className={inputCls}
-            />
-          </label>
-          <label className="block">
-            <span className={fieldLabelCls}>To</span>
-            <input
-              type="date"
-              value={to}
-              onChange={(e) => setTo(e.target.value)}
-              className={inputCls}
-            />
-          </label>
-        </div>
+        <label className="mt-3 block max-w-xs">
+          <span className={fieldLabelCls}>Month</span>
+          <input
+            type="month"
+            value={from.slice(0, 7)}
+            onChange={(e) => {
+              const b = monthBounds(e.target.value)
+              if (b === null) return
+              setFrom(b.from)
+              setTo(b.to)
+            }}
+            className={inputCls}
+          />
+        </label>
+        {loadedTo >= today && (
+          <div className="mt-3">
+            <Honesty verdict="month not finished" compact>
+              {fmtDate(loadedTo)} has not passed yet, so the days after today are not marked. A run prepared
+              now freezes pay without them — wait for the month to end, or cancel this run and prepare it again.
+            </Honesty>
+          </div>
+        )}
         {stale && (
           <div className="mt-3 flex flex-wrap items-center gap-3">
             <button
