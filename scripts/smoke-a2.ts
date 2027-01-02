@@ -337,6 +337,102 @@ async function run() {
     )
   })
 
+  await check('the service charge setting moves sales and the staff fund, and undecided moves nothing', async () => {
+    // ONE OWNER SETTING decides whether the service charge is sales. Three
+    // things are held here, by moving money through a transaction that rolls
+    // back: undecided leaves every figure where it was; the two answers move
+    // exactly the two figures they should; and the DRAWER never moves, because
+    // guests paid that cash whichever way it is booked.
+    const { readServiceChargeTreatment, SERVICE_CHARGE_KEY } = await import('../src/lib/service-charge')
+    for (const [raw, want] of [
+      ['staff', 'staff'],
+      ['income', 'income'],
+      [null, null],
+      ['', null],
+      ['Staff', null],
+      ['true', null],
+      ['banana', null],
+    ] as const) {
+      assert.equal(readServiceChargeTreatment(raw), want, `readServiceChargeTreatment(${JSON.stringify(raw)})`)
+    }
+
+    // a sentinel day far in the future: a fetch for a real date would displace
+    // that date's real generation inside this transaction
+    const day = '2099-01-15'
+    const month = '2099-01-01'
+    type Snap = { fb: number; ns: number; sc: number; tr: string | null; fund: number; pos: number; cash: number }
+    const seen: Record<string, Snap> = {}
+    try {
+      await txn(async (tx) => {
+        const [f] = await tx<{ id: string }[]>`
+          insert into pos_fetches (restaurant_id, business_date, fetched_at, order_count)
+          values (${rid}, ${day}::date, now(), 1) returning id`
+        await tx`
+          insert into pos_orders (fetch_id, restaurant_id, business_date, pos_order_id, payment_mode, covers,
+                                  status_raw, status_class, subtotal, discount, tax, service_charge,
+                                  container, round_off, order_total)
+          values (${f.id}, ${rid}, ${day}::date, 'ZZ-GATE-1', 'Cash', 2, 'Success', 'revenue',
+                  1000, 0, 50, 100, 0, 0, 1150)`
+        // 'banana' stands for undecided: the row may already hold a real
+        // answer, kb_app cannot delete it, and any word that is not one of the
+        // two must read as nobody having decided.
+        for (const value of ['banana', 'income', 'staff']) {
+          await tx`
+            insert into settings (restaurant_id, key, value)
+            values (${rid}, ${SERVICE_CHARGE_KEY}, ${value})
+            on conflict (restaurant_id, key) do update set value = excluded.value`
+          const [r] = await tx<{ fb: string; ns: string; sc: string; tr: string | null }[]>`
+            select food_beverage::text as fb, net_sales::text as ns, service_charge::text as sc,
+                   service_charge_treatment as tr
+            from pnl_monthly where restaurant_id = ${rid} and month = ${month}::date`
+          const [b] = await tx<{ fund: string; pos: string; tr: string | null }[]>`
+            select collected::text as fund, pos_service_charge::text as pos, service_charge_treatment as tr
+            from staff_fund_balance where restaurant_id = ${rid}`
+          const [c] = await tx<{ cash: string }[]>`
+            select cash_revenue::text as cash from sales_by_day
+            where restaurant_id = ${rid} and business_date = ${day}::date`
+          assert.equal(b.tr, r.tr, 'the two views disagree about which way the setting is set')
+          seen[value] = {
+            fb: Number(r.fb), ns: Number(r.ns), sc: Number(r.sc), tr: r.tr,
+            fund: Number(b.fund), pos: Number(b.pos), cash: Number(c.cash),
+          }
+        }
+        throw new Error('KB_ROLLBACK')
+      })
+    } catch (e) {
+      if ((e as Error).message !== 'KB_ROLLBACK') throw e
+    }
+    const { banana: undecided, income, staff } = seen
+    assert.ok(undecided && income && staff, 'the probe did not reach all three states')
+    // UNDECIDED: exactly what the figures were before the setting existed
+    assert.equal(undecided.tr, null, 'a word that is not one of the two answers was read as an answer')
+    assert.equal(undecided.fb, 1150, 'undecided must leave the service charge inside sales, as before')
+    assert.equal(undecided.sc, 100)
+    assert.ok(undecided.pos >= 100, 'the fixture service charge did not reach the staff fund view')
+    // INCOME: sales unchanged, the staff fund stops counting the bills
+    assert.equal(income.tr, 'income')
+    assert.equal(income.fb, undecided.fb, 'kept as income must leave sales where they were')
+    assert.equal(
+      Math.round((undecided.fund - income.fund) * 100),
+      Math.round(undecided.pos * 100),
+      'kept as income must take every rupee of bill service charge out of the staff fund',
+    )
+    // STAFF: out of sales by exactly the charge, still owed to staff
+    assert.equal(staff.tr, 'staff')
+    assert.equal(staff.fb, 1050, 'passed to staff must take the service charge out of sales')
+    assert.equal(undecided.ns - staff.ns, 100, 'net sales must fall by exactly the service charge')
+    assert.equal(staff.fund, undecided.fund, 'passed to staff must keep it in the staff fund')
+    // THE DRAWER: never
+    for (const [name, s] of Object.entries(seen)) {
+      assert.equal(s.cash, 1150, `expected cash moved under "${name}" — the drawer holds what guests paid either way`)
+    }
+    // and only an owner may answer it: a server action is a public endpoint
+    const { readFileSync } = await import('node:fs')
+    const src = readFileSync('src/server/service-charge-actions.ts', 'utf8').replace(/\/\/.*$/gm, '')
+    assert.ok(src.includes("user.role !== 'owner'"), 'saveServiceChargeTreatment no longer checks for an owner')
+    console.log(`      undecided ${undecided.fb} · income ${income.fb} · staff ${staff.fb} · drawer 1150 throughout`)
+  })
+
   await check('an UNflagged voucher does NOT touch the labour line', async () => {
     const month = `${new Date().toISOString().slice(0, 7)}-01`
     let before = 0

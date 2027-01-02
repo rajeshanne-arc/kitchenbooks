@@ -330,6 +330,33 @@ setAck({ headline: direction === 'collected' ? 'Collection recorded' : 'Payout r
         </p>
         <p className="text-xs text-stone-500">{caption}</p>
 
+        {/* WHICH WAY THE SERVICE CHARGE IS SET decides whether the bills feed
+            this balance at all. Undecided is said out loud: until somebody
+            answers, the charge is counted here AND inside sales, and both
+            cannot be right. No link - the accountant cannot open the owner's
+            settings, so the sentence names who can. */}
+        {decimalStringToPaise(fund.pos_service_charge) > 0 && fund.service_charge_treatment === null && (
+          <div className="mt-3">
+            <Honesty verdict="service charge not set">
+              {formatMoneyString(fund.pos_service_charge)} of this is service charge from the bills. Nobody has
+              said whether it goes to staff or stays with the restaurant, so it is still counted here and
+              inside sales. An owner decides, under Setup → Settings.
+            </Honesty>
+          </div>
+        )}
+        {decimalStringToPaise(fund.pos_service_charge) > 0 && fund.service_charge_treatment === 'staff' && (
+          <p className="mt-2 text-xs text-stone-500">
+            Includes {formatMoneyString(fund.pos_service_charge)} of service charge from the bills, which is
+            passed on to staff.
+          </p>
+        )}
+        {decimalStringToPaise(fund.pos_service_charge) > 0 && fund.service_charge_treatment === 'income' && (
+          <p className="mt-2 text-xs text-stone-500">
+            {formatMoneyString(fund.pos_service_charge)} of service charge on the bills is not counted here —
+            the restaurant keeps it as income.
+          </p>
+        )}
+
         <dl className="mt-3 grid grid-cols-2 gap-3">
           <div className="rounded-xl border border-rule bg-paper px-3 py-2">
             <dt className="text-xs text-stone-500">Collected for them</dt>

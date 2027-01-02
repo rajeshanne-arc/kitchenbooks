@@ -2650,6 +2650,10 @@ export type PnlRow = {
   other_income: string
   orders: number
   covers: number
+  /** the month's service charge, whichever way it is treated */
+  service_charge: string
+  /** null = nobody has decided; see src/lib/service-charge.ts */
+  service_charge_treatment: 'staff' | 'income' | null
 }
 
 /** A row of pnl_diagnostics — the view's own honesty column, in words. */
@@ -2856,7 +2860,15 @@ export type SaveWithholdingInput = {
 
 export type SaveWithholdingResult = { ok: true; withholding: WithholdingRow } | { ok: false; error: string }
 
-export type StaffFundBalance = { collected: string; distributed: string; owed_to_staff: string }
+export type StaffFundBalance = {
+  collected: string
+  distributed: string
+  owed_to_staff: string
+  /** service charge on recorded bills, whether or not `collected` counts it */
+  pos_service_charge: string
+  /** null = nobody has decided; see src/lib/service-charge.ts */
+  service_charge_treatment: 'staff' | 'income' | null
+}
 
 export type StaffFundInput = {
   date: string

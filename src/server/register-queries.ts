@@ -233,8 +233,18 @@ export async function listWithholdings(
 export async function getStaffFundBalance(restaurantId: string): Promise<StaffFundBalance> {
   const [row] = await tsql<StaffFundBalance[]>`
     select collected::text as collected, distributed::text as distributed,
-           owed_to_staff::text as owed_to_staff
+           owed_to_staff::text as owed_to_staff,
+           pos_service_charge::text as pos_service_charge,
+           service_charge_treatment
     from staff_fund_balance
     where restaurant_id = ${restaurantId}`
-  return row ?? { collected: '0', distributed: '0', owed_to_staff: '0' }
+  return (
+    row ?? {
+      collected: '0',
+      distributed: '0',
+      owed_to_staff: '0',
+      pos_service_charge: '0',
+      service_charge_treatment: null,
+    }
+  )
 }
