@@ -32,7 +32,9 @@ export async function getPnlMonthly(restaurantId: string, limit = 13): Promise<P
            coalesce(total_expenses, 0)::text as total_expenses,
            coalesce(other_income, 0)::text as other_income,
            coalesce(orders, 0)::int as orders,
-           coalesce(covers, 0)::int as covers
+           coalesce(covers, 0)::int as covers,
+           coalesce(service_charge, 0)::text as service_charge,
+           service_charge_treatment
     from pnl_monthly
     where restaurant_id = ${restaurantId}
     order by month desc

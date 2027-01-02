@@ -16,6 +16,7 @@ import {
   trCls,
 } from '@/components/ui'
 import Honesty from '@/components/Honesty'
+import { chipHref } from '@/lib/routes'
 import ViewToggle from '@/components/ViewToggle'
 import { readView, VIEW_KEYS } from '@/lib/views'
 import { asUnits, UNIT_OPTIONS, type Units } from '@/lib/units'
@@ -74,6 +75,12 @@ export default async function PnlPage({
   ])
 
   const latest = rows[0] ?? null
+  // SERVICE CHARGE. Whether it is sales is one owner setting, and the view has
+  // already applied it to food_beverage and net_sales. What the page owes the
+  // reader is which way it is set - above all when it is not set at all, since
+  // then the charge is still inside sales only because nobody has decided.
+  const svcTreatment = latest?.service_charge_treatment ?? null
+  const svcPaise = rows.reduce((sum, r) => sum + decimalStringToPaise(r.service_charge), 0)
   const latestDiag = latest === null ? [] : diagnostics.filter((d) => d.month === latest.month)
 
   // Stated only when cogs is stated. Everything else is additive.
@@ -113,6 +120,29 @@ export default async function PnlPage({
         </section>
       ) : (
         <div className="space-y-4">
+          {svcPaise > 0 && svcTreatment === null && (
+            <Honesty
+              verdict="service charge not set"
+              action={{ href: chipHref('owner', 'setup', 'settings'), label: 'Set it' }}
+            >
+              Nobody has said whether the service charge goes to staff or stays with the restaurant, so nothing
+              has been changed: {formatPaise(svcPaise)} of it is still counted inside sales across these months.
+              If it is passed on to staff, sales and every percentage worked out on them are overstated by that
+              much.
+            </Honesty>
+          )}
+          {svcPaise > 0 && svcTreatment === 'staff' && (
+            <p className="text-xs text-stone-500">
+              Sales leave out {formatPaise(svcPaise)} of service charge across these months — it is passed on to
+              staff and held in the staff fund.
+            </p>
+          )}
+          {svcPaise > 0 && svcTreatment === 'income' && (
+            <p className="text-xs text-stone-500">
+              Sales include {formatPaise(svcPaise)} of service charge across these months — the restaurant keeps
+              it.
+            </p>
+          )}
           {latest !== null && (
             <section className={cardCls}>
               <div className="flex items-baseline justify-between gap-3">
